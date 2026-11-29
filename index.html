@@ -409,20 +409,23 @@ function belegZeile(b){
 function vBelege(){
   const st=D.stamm.data,bel=D.bel.data.liste.filter(b=>b.status!=='vorschlag');
   const heute=today().slice(0,4);
-  const jahre=[...new Set([heute,...bel.map(b=>(b.von||b.datum).slice(0,4))])].sort().reverse();
+  const ab=String(st.belege_ab_jahr||2025);
+  const jahre=[...new Set([heute,...bel.map(b=>(b.von||b.datum).slice(0,4))])].filter(j=>j>=ab).sort().reverse();
   const erw=erwartet();
   const jahrKarte=j=>{
-    let fehlt=0;
+    let fehlt=0;const laufend=j>=heute;
     const zeilen=erw.map(x=>{const d=deckung(x.k,x.w,j);let icon,info='';
       if(x.k.schluessel==='heizung'){const zs=heizZaehlerOk(j);
         if(zs){icon='✅';info=`<span class="hint">Heizstrom über Zählerstände (${zs})${d.tage?` · Rechnungen decken ${d.tage} von ${d.soll} Tagen`:''}</span>`}
         else if(d.tage>=d.soll){icon='✅'}
+        else if(laufend){icon='⏳';info=`<span class="hint">läuft noch – Zählerstand am 31.12. fotografieren${d.tage?` · Rechnungen decken bisher ${d.tage} von ${d.soll} Tagen`:''}</span>`}
         else{icon=d.tage?'🟡':'❌';fehlt++;info=`<span class="${d.tage?'warn':'err'}">Stromrechnung${d.tage?`en decken nur ${d.tage} von ${d.soll} Tagen`:' fehlt'} – oder Zählerstände 1.1. und 31.12. eintragen</span>`}}
       else if(d.tage>=d.soll){icon='✅'}
+      else if(laufend&&!d.tage){icon='⏳';info='<span class="hint">noch offen</span>'}
       else{icon=d.tage?'🟡':'❌';fehlt++;info=`<span class="${d.tage?'warn':'err'}">${d.tage?`nur ${d.tage} von ${d.soll} Tagen belegt`:'fehlt'}</span>`}
       return `<div style="border-top:1px solid var(--line);padding:6px 0"><span style="display:inline-block;width:24px">${icon}</span><b>${esc(x.label)}</b>${info?'<br><span style="padding-left:26px;display:inline-block">'+info+'</span>':''}${d.bs.map(belegZeile).join('')}</div>`}).join('');
     const sonst=bel.filter(b=>(b.von||b.datum).slice(0,4)===j&&!erw.some(x=>x.k.id===b.kostenart));
-    return `<details class="card"${j===String(new Date().getFullYear()-1)||j===heute?'':''}${j===jahre[0]?' open':''}><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">Unterlagen ${j} <span class="hint" style="font-weight:400">· ${fehlt?`<span class="err">${fehlt} fehlen</span>`:'vollständig'}</span></h3></summary>
+    return `<details class="card"${j===String(new Date().getFullYear()-1)||j===heute?'':''}${j===jahre[0]?' open':''}><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">Unterlagen ${j} <span class="hint" style="font-weight:400">· ${fehlt?`<span class="err">${fehlt} fehlen</span>`:laufend?'läuft noch':'vollständig'}</span></h3></summary>
       ${zeilen}${sonst.length?`<div style="border-top:1px solid var(--line);padding:6px 0"><b>Weitere Unterlagen (nicht umgelegt)</b>${sonst.map(belegZeile).join('')}</div>`:''}</details>`;
   };
   $('#main').innerHTML=`<details class="card" id="bAdd"><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">➕ Beleg hinzufügen</h3></summary>
