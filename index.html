@@ -536,8 +536,7 @@ function zaehlerStandKarte(j){
     {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
     {titel:'Hauptwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
   const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j));
-    const d=x.naechst?fd(x.naechst.d).slice(0,6):'';
-    return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'komplett':d?'offen · '+d:'offen'}};
+        return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'komplett':'offen'}};
   const neu=g=>g.zs.reduce((s,z)=>s+vorschlaegeZ(z.nr).length,0);
   return sp({id:'zst'+j,titel:'Zählerstände '+j,unter:`Ablesung ±${TOL} Tage um die Stichtage`,
     body:`<div class="tiles">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${STTXT[x.st][0]} ${esc(x.t)}</span></button>`}).join('')}</div>`});
