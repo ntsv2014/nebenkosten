@@ -45,6 +45,8 @@ img.foto{max-width:100%;border-radius:8px;margin-top:6px;cursor:zoom-in}
 .sum{font-weight:700}.big{font-size:20px;font-weight:700}
 details summary{cursor:pointer;color:var(--acc);font-size:14px;margin-top:6px}
 .qr{text-align:center}
+.rg h3:empty{display:none}
+#rgIn .rg{border:0;padding:0;margin:0}
 </style>
 </head>
 <body>
@@ -189,6 +191,48 @@ function setzeUeberall(t){
 function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.removeItem(LS);cfg=null;renderSetup()}}
 
 /* =====================================================================
+   Ablese-Rundgang: Checkliste aller Zähler mit Fotosymbol je Zähler
+   opts: {zaehler:[{nr,name,art,einheit,hinweis}], repo, von, erfasst:async(datum)=>Map(nr|tarif → Zeitpunkt)}
+   ===================================================================== */
+async function rundgang(box,opts){
+  const datumEl=box.querySelector('.rgDat'),liste=box.querySelector('.rgListe'),prog=box.querySelector('.rgProg');
+  const slots=[];for(const z of opts.zaehler){if(z.art==='heizstrom'){slots.push({z,tarif:'HT',label:'Hochtarif 1.8.1'});slots.push({z,tarif:'NT',label:'Niedertarif 1.8.2'})}else slots.push({z,tarif:null})}
+  const key=x=>x.z.nr+(x.tarif?'|'+x.tarif:'');
+  const zeichne=async()=>{
+    const datum=datumEl.value||today();let erf=new Map();try{erf=await opts.erfasst(datum)}catch{}
+    const n=slots.filter(x=>erf.has(key(x))).length;
+    prog.innerHTML=`<b>${n} von ${slots.length}</b> erfasst${n===slots.length?' – fertig ✅':''}`;
+    liste.innerHTML=slots.map((x,i)=>{const ok=erf.get(key(x));
+      return `<div style="display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0">
+        <div style="font-size:22px;width:28px;text-align:center">${ok?'✅':'⬜'}</div>
+        <div style="flex:1;min-width:0"><b>${esc(x.z.name)}</b>${x.tarif?` · <b>${x.tarif}</b>`:''}<br><span class="hint">Nr. ${esc(x.z.nr)}${x.label?' · Anzeige '+x.label:''}${x.z.hinweis?' · '+esc(x.z.hinweis):''}${ok&&ok!==true?' · erfasst '+esc(ok):''}</span></div>
+        <label class="btn sm${ok?' sec':''}" style="margin:0;font-size:20px;padding:8px 12px" title="Kamera">📷<input type="file" accept="image/*" capture="environment" data-i="${i}" hidden></label>
+        <label class="btn sm sec" style="margin:0;font-size:20px;padding:8px 10px" title="Aus Galerie">🖼️<input type="file" accept="image/*" data-i="${i}" hidden></label></div>`}).join('');
+    liste.querySelectorAll('input[type=file]').forEach(inp=>inp.onchange=async()=>{
+      const f=inp.files[0];if(!f)return;const x=slots[+inp.dataset.i];
+      const row=inp.closest('div[style*="display:flex"]');row.firstElementChild.textContent='⏳';
+      try{const name=stamp()+'_'+x.z.nr;const meta={zaehler:x.z.nr,datum:datumEl.value||today(),von:opts.von,hochgeladen:new Date().toISOString()};if(x.tarif)meta.tarif=x.tarif;
+        await putFile(opts.repo,'eingang/'+name+'.json',enc(JSON.stringify(meta)),'Angaben zum Zählerfoto');
+        await putFile(opts.repo,'eingang/'+name+'.jpg',await shrink(f),'Zählerfoto '+x.z.nr);
+        opts.lokal=opts.lokal||new Map();opts.lokal.set(meta.datum+'#'+key(x),new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}));
+        setStatus('Foto angekommen – Claude liest den Stand in wenigen Minuten aus.');zeichne();opts.nachUpload&&opts.nachUpload();
+      }catch(e){row.firstElementChild.textContent='⚠︎';setStatus('⚠︎ '+e.message)}});
+  };
+  const erfasstOrig=opts.erfasst;opts.erfasst=async d=>{const m=await erfasstOrig(d);for(const [k,v] of (opts.lokal||new Map()))if(k.startsWith(d+'#'))m.set(k.slice(d.length+1),v);return m};
+  datumEl.onchange=zeichne;await zeichne();
+}
+/* Fotos in eingang/ eines Repos: Map nr|tarif → Uhrzeit, gefiltert auf Ablesedatum */
+async function erfasstImEingang(repo,datum){
+  const m=new Map(),ls=(await listDir(repo,'eingang')).filter(x=>/\.json$/.test(x.name));
+  const metas=await Promise.all(ls.map(x=>getJSON(repo,x.path).then(r=>r.data).catch(()=>null)));
+  for(const me of metas)if(me&&me.datum===datum)m.set(me.zaehler+(me.tarif?'|'+me.tarif:''),me.hochgeladen?new Date(me.hochgeladen).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):true);
+  return m;
+}
+const rundgangHTML=(titel,text)=>`<div class="card rg"><h3>${titel}</h3><p class="hint" style="margin-top:0">${text}</p>
+  <div class="row" style="align-items:end"><div><label>Datum der Ablesung</label><input type="date" class="rgDat" value="${today()}"></div><div class="rgProg" style="padding-bottom:10px"></div></div>
+  <div class="rgListe"><p class="hint">Lade …</p></div></div>`;
+
+/* =====================================================================
    MIETER-ANSICHT
    ===================================================================== */
 const M={tab:'zaehler',info:null};
@@ -207,24 +251,10 @@ async function renderMieter(){
   tabsMieter(); const m=$('#main');
   if(M.tab==='zaehler'){
     const zs=M.info.zaehler||[];
-    m.innerHTML=`<div class="card"><h3>Zählerstand melden</h3>
-      <p class="hint" style="margin-top:0">Bitte das Foto so aufnehmen, dass <b>Zählernummer und Stand</b> gut lesbar sind. Beim Wärmezähler vorher die Taste drücken, damit die Anzeige leuchtet.</p>
-      ${zs.length?zs.map(z=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(z.name)}</b><br><span class="hint">Nr. ${esc(z.nr)}${z.hinweis?' · '+esc(z.hinweis):''}</span><br>
-        <label class="btn sm" style="display:inline-block;color:#fff;width:auto">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-nr="${esc(z.nr)}" hidden></label>
-        <label class="btn sm sec" style="display:inline-block;width:auto">🖼️ Aus Galerie<input type="file" accept="image/*" data-nr="${esc(z.nr)}" hidden></label></div>`).join(''):'<p class="hint">Noch keine Zähler hinterlegt.</p>'}
-      <label>Datum der Ablesung</label><input type="date" id="mDat" value="${today()}">
-      </div><div class="card"><h3>Ihre Meldungen</h3><div id="mList" class="hint">Lade …</div></div>`;
-    $$('input[type=file][data-nr]').forEach(inp=>inp.onchange=async()=>{
-      const f=inp.files[0]; if(!f) return;
-      try{
-        setStatus('Lade Foto hoch …');
-        const name=stamp()+'_'+inp.dataset.nr;
-        await putFile(cfg.postfach,'eingang/'+name+'.json',enc(JSON.stringify({zaehler:inp.dataset.nr,datum:$('#mDat').value||today(),von:M.info.name||cfg.name,hochgeladen:new Date().toISOString()})),'Angaben zum Zählerfoto');
-        await putFile(cfg.postfach,'eingang/'+name+'.jpg',await shrink(f),'Zählerfoto '+inp.dataset.nr);
-        setStatus('Danke! Das Foto ist angekommen. Der erkannte Stand erscheint in wenigen Minuten unten.');
-        listMeldungen(); setTimeout(listMeldungen,90000); setTimeout(listMeldungen,240000);
-      }catch(e){setStatus('⚠︎ '+e.message)}
-    });
+    m.innerHTML=rundgangHTML('Zählerstände erfassen','Bei jedem Zähler auf 📷 tippen und so fotografieren, dass <b>Zählernummer und Stand</b> gut lesbar sind. Beim Wärmezähler vorher die Taste drücken, damit die Anzeige leuchtet. Erfasste Zähler bekommen einen Haken.')+
+      `<div class="card"><h3>Ihre Meldungen</h3><div id="mList" class="hint">Lade …</div></div>`;
+    if(!zs.length) $('.rgListe').innerHTML='<p class="hint">Noch keine Zähler hinterlegt.</p>';
+    else rundgang($('.rg'),{zaehler:zs,repo:cfg.postfach,von:M.info.name||cfg.name,erfasst:d=>erfasstImEingang(cfg.postfach,d),nachUpload:()=>{listMeldungen();setTimeout(listMeldungen,90000);setTimeout(listMeldungen,240000)}});
     listMeldungen();
   } else if(M.tab==='nachr'){
     m.innerHTML=`<div class="card"><h3>Nachrichten</h3><div id="thread" class="hint">Lade …</div>
@@ -294,7 +324,7 @@ function vEingang(){
     ${vs.length?'':'<p class="hint">Nichts zu prüfen.</p>'}
     ${vs.map(a=>{const z=st.zaehler.find(z=>z.nr===a.zaehler)||{};const ht=z.art==='heizstrom';
       return `<div class="card" style="background:var(--hl)" data-id="${esc(a.id)}"><b>${esc(z.name||a.zaehler)}</b> <span class="hint">Nr. ${esc(a.zaehler)} · von ${esc(a.von||a.quelle)}</span>
-      ${a.foto?`<img class="foto" data-foto="${esc(a.foto)}">`:''}
+      ${a.foto?`<img class="foto" data-foto="${esc(a.foto)}">`:''}${a.foto2?`<img class="foto" data-foto="${esc(a.foto2)}">`:''}
       <div class="row"><div><label>Datum</label><input type="date" class="eD" value="${esc(a.datum)}"></div>
       ${ht?`<div><label>HT (kWh)</label><input class="eHT" inputmode="decimal" value="${a.ht??''}"></div><div><label>NT (kWh)</label><input class="eNT" inputmode="decimal" value="${a.nt??''}"></div>`
           :`<div><label>Stand (${esc(z.einheit||'')})</label><input class="eW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):''}"></div>`}</div>
@@ -340,7 +370,10 @@ function vEingang(){
 /* ---------- Zähler: Verlauf und Stand eintragen ---------- */
 function vZaehler(){
   const st=D.stamm.data, abl=D.abl.data.liste;
-  $('#main').innerHTML=st.zaehler.map(z=>{
+  const ru=V.rundgang||'EG2';
+  $('#main').innerHTML=`<details class="card" id="rgBox" ${V.rgOffen?'open':''}><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">📋 Ablese-Rundgang / Übergabe</h3></summary>
+      <label>Welche Zähler?</label><select id="rgW">${st.wohnungen.map(w=>`<option value="${w.id}"${ru===w.id?' selected':''}>${esc(w.name)} + Heizstrom</option>`).join('')}<option value="alle"${ru==='alle'?' selected':''}>Alle Zähler (Jahresablesung)</option></select>
+      <div id="rgIn"></div></details>`+st.zaehler.filter(z=>z.art!=='hauptwasser'||true).map(z=>{
     const rs=abl.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen').sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,6);
     const ht=z.art==='heizstrom', abgel=z.eichfrist&&z.eichfrist<today();
     return `<div class="card" data-nr="${esc(z.nr)}"><h3>${esc(z.name)}</h3><div class="hint">Nr. ${esc(z.nr)} · ${esc(z.modell||'')} ${z.eichfrist?`· Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}</div>
@@ -353,6 +386,14 @@ function vZaehler(){
         <label>Foto (optional – ohne Stand liest Claude es aus)</label>
         <div class="row" style="gap:6px"><label class="btn sm sec" style="flex:0 0 auto;margin:0">📷 Kamera<input type="file" accept="image/*" capture="environment" class="zF1" hidden></label><label class="btn sm sec" style="flex:0 0 auto;margin:0">🖼️ Galerie / Datei<input type="file" accept="image/*" class="zF2" hidden></label><span class="zFn hint" style="align-self:center"></span></div>
         <div class="zHint"></div><button class="btn sm zOk">Speichern</button></details></div>`}).join('');
+  const rgStart=()=>{const w=$('#rgW').value;V.rundgang=w;
+    const zs=st.zaehler.filter(z=>z.art!=='hauptwasser'&&(w==='alle'||z.wohnung===w||z.art==='heizstrom'));
+    $('#rgIn').innerHTML=rundgangHTML('', 'Zähler der Reihe nach abhaken: 📷 tippen, fotografieren – Claude liest den Stand aus, du bestätigst ihn im Eingang. Beim Heizstromzähler warten, bis 1.8.1 bzw. 1.8.2 angezeigt wird (nicht anleuchten).');
+    rundgang($('#rgIn .rg'),{zaehler:zs,repo:DATEN,von:'Vermieter',erfasst:async d=>{const m=await erfasstImEingang(DATEN,d);
+      for(const a of D.abl.data.liste)if(a.datum===d&&a.status!=='verworfen'){if(a.wert!=null)m.set(a.zaehler,true);if(a.ht!=null)m.set(a.zaehler+'|HT',true);if(a.nt!=null)m.set(a.zaehler+'|NT',true)}
+      return m}});};
+  $('#rgBox').ontoggle=()=>{V.rgOffen=$('#rgBox').open;if(V.rgOffen&&!$('#rgIn').innerHTML)rgStart()};
+  $('#rgW').onchange=rgStart; if(V.rgOffen)rgStart();
   $$('[data-nr]').forEach(el=>{const nr=el.dataset.nr;
     const inp=el.querySelector('.zW');
     el.querySelectorAll('.zF1,.zF2').forEach(x=>x.onchange=()=>{el._foto=x.files[0];el.querySelector('.zFn').textContent=el._foto?'✓ '+el._foto.name:''});
@@ -580,7 +621,9 @@ function vHaus(){
     el.querySelector('.iInfo').onclick=async()=>{try{await writeInfo(w);setStatus('Postfach aktualisiert')}catch(e){setStatus('⚠︎ '+e.message)}};
     el.querySelector('.iGo').onclick=async()=>{const t=el.querySelector('.iTok').value.trim();if(!t)return alert('Bitte Token einfügen');
       const mv=aktMieter(wid);const link=mkInvite({t,p:w.postfach,n:mv?mv.name:'',w:wid});const out=el.querySelector('.iOut');
-      out.innerHTML=`<div class="qr"></div><p class="hint">Diesen QR-Code mit dem Handy der Mieterin/des Mieters scannen oder den Link schicken. Er enthält den Schlüssel – nur an diese Person geben.</p><input readonly value="${esc(link)}"><button class="btn sm sec cp">Link kopieren</button>`;
+      out.innerHTML=`<div class="qr"></div><p class="hint">Den Link per WhatsApp oder E-Mail schicken – die Mieterin/der Mieter tippt ihn an und ist drin. Vor Ort geht es auch per QR-Code. Der Link enthält den persönlichen Zugang – nur an diese Person geben.</p><input readonly value="${esc(link)}"><button class="btn sm cp2">📤 Per WhatsApp / E-Mail senden</button> <button class="btn sm sec cp">Link kopieren</button>`;
+      out.querySelector('.cp2').onclick=async()=>{const txt=`Hallo${mv?' '+mv.name.split(' ')[0]:''}, hier ist der Zugang zur Nebenkosten-App für die Goethestraße 6. Einfach den Link antippen – dann können Sie Zählerstände fotografieren, mir schreiben und Ihre Abrechnung abrufen. Bitte den Link nicht weitergeben.\n\n${link}`;
+        if(navigator.share){try{await navigator.share({title:'Nebenkosten-App Goethestraße 6',text:txt})}catch{}}else{await navigator.clipboard.writeText(txt);setStatus('Text mit Link kopiert – in WhatsApp oder E-Mail einfügen')}};
       qrInto(out.querySelector('.qr'),link);out.querySelector('.cp').onclick=()=>navigator.clipboard.writeText(link).then(()=>setStatus('Link kopiert'))};
   });
   $('#pOk').onclick=async()=>{const p={ab:$('#pAb').value,ht_ct:pnum($('#pHT').value),nt_ct:pnum($('#pNT').value),grundpreis_jahr:pnum($('#pG').value)||0,mwst:19};
