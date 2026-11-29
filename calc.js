@@ -118,7 +118,7 @@ const NK = (() => {
 
   /* ---------- Hauptfunktion ---------- */
   function abrechnen(stamm, ablesungen, belege, von, bis) {
-    const abl = ablesungen.liste || ablesungen, bel = belege.liste || belege;
+    const abl = ablesungen.liste || ablesungen, bel = (belege.liste || belege).filter(b => b.status !== 'vorschlag');
     const P0 = dn(von), P1 = dn(bis), warn = [];
     const nutzer = nutzerImZeitraum(stamm, P0, P1);
     nutzer.forEach(n => { n.posten = []; });
