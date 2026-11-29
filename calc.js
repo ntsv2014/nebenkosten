@@ -105,7 +105,7 @@ const NK = (() => {
 
   /* Verbrauch eines Nutzers für eine Zählerart (Summe aller Zähler seiner Wohnung) */
   function nutzerVerbrauch(stamm, abl, n, arten) {
-    const zs = stamm.zaehler.filter(z => z.wohnung === n.wohnung && arten.includes(z.art));
+    const zs = stamm.zaehler.filter(z => z.wohnung === n.wohnung && arten.includes(z.art) && !z.aussen);
     if (!zs.length) return { v: 0, art: 'kein Zähler', zaehler: [] };
     let v = 0, art = 'abgelesen'; const det = [];
     for (const z of zs) {
@@ -185,8 +185,20 @@ const NK = (() => {
       } else if (ka.schluessel === 'personen') {
         add(ka, T, verteile(nutzer, T, n => n.personen * n.tage), nutzer.map(n => `${n.personen} Pers. × ${n.tage} Tage`));
       } else if (ka.schluessel === 'wasser') {
-        const v = verbrauchsAnteile(T, ['kaltwasser', 'warmwasser'], 'm³', 'Wasser');
-        add(ka, T, v.anteile, v.text);
+        // Außenzähler (Gartenwasser) wird nicht umgelegt: sein Anteil an den Wasserkosten bleibt beim Vermieter
+        const aussen = stamm.zaehler.filter(z => z.aussen && ['kaltwasser', 'warmwasser'].includes(z.art));
+        let Tumlage = T, garten = null;
+        if (aussen.length) {
+          const ca = aussen.map(z => consumption(abl, z.nr, P0, P1));
+          const cu = stamm.zaehler.filter(z => !z.aussen && ['kaltwasser', 'warmwasser'].includes(z.art)).map(z => consumption(abl, z.nr, P0, P1));
+          if (ca.every(Boolean) && cu.every(Boolean)) {
+            const ma = ca.reduce((x, c) => x + c.v, 0), mu = cu.reduce((x, c) => x + c.v, 0);
+            if (ma + mu > 0) { garten = { m3: ma, betrag: T * ma / (ma + mu) }; Tumlage = T - garten.betrag; }
+          } else warn.push('Wasser: Außenzähler-Stände fehlen – Gartenwasser konnte nicht herausgerechnet werden.');
+        }
+        const v = verbrauchsAnteile(Tumlage, ['kaltwasser', 'warmwasser'], 'm³', 'Wasser');
+        add(ka, Tumlage, v.anteile, v.text);
+        if (garten) kostenarten[kostenarten.length - 1].garten = garten;
       } else if (ka.schluessel === 'direkt') {
         const an = nutzer.map(() => 0);
         for (const b of zugehoerig) {

@@ -420,7 +420,7 @@ function rechne(){
   const hz=r.kostenarten.find(k=>k.heizung);
   $('#aOut').innerHTML=`${r.warnungen.length?`<div class="card">${r.warnungen.map(w=>`<p class="warn" style="margin:4px 0">⚠︎ ${esc(w)}</p>`).join('')}</div>`:''}
     <div class="card"><h3>Gesamtkosten ${fd(r.von)}–${fd(r.bis)}</h3><table>
-    ${r.kostenarten.map(k=>`<tr><td>${esc(k.name)}${k.heizung?`<br><span class="hint">${k.heizung.quelle.art==='zaehler'?`nach Heizstromzähler: ${num(k.heizung.quelle.kwhHT,0)} kWh HT + ${num(k.heizung.quelle.kwhNT,0)} kWh NT`:'anteilig aus Stromrechnungen'} · Warmwasseranteil ${num(k.heizung.anteilWW*100,1)} %</span>`:''}</td><td class="n">${eur(k.betrag)}</td></tr>`).join('')}
+    ${r.kostenarten.map(k=>`<tr><td>${esc(k.name)}${k.garten?`<br><span class="hint">davon Gartenwasser (Außenzähler, ${num(k.garten.m3)} m³) nicht umgelegt: ${eur(k.garten.betrag)}</span>`:''}${k.heizung?`<br><span class="hint">${k.heizung.quelle.art==='zaehler'?`nach Heizstromzähler: ${num(k.heizung.quelle.kwhHT,0)} kWh HT + ${num(k.heizung.quelle.kwhNT,0)} kWh NT`:'anteilig aus Stromrechnungen'} · Warmwasseranteil ${num(k.heizung.anteilWW*100,1)} %</span>`:''}</td><td class="n">${eur(k.betrag)}</td></tr>`).join('')}
     <tr class="sum"><td>Summe</td><td class="n">${eur(r.gesamt)}</td></tr></table></div>
     ${r.nutzer.map((n,i)=>`<div class="card"><h3>${esc(n.name)} <span class="hint">· ${esc(n.wohnung)} · ${fd(n.von)}–${fd(n.bis)}</span></h3>
       <table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(p.name)}<br><span class="hint">${esc(p.schluessel)}</span></td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
