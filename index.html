@@ -158,9 +158,12 @@ function renderSetup(err){
     <div class="card"><h3>Vermieter</h3>
     <label>Schlüssel (GitHub-Token mit Zugriff auf nebenkosten-daten)</label>
     <input id="sTok" name="nk-token" type="text" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
-    <button class="btn" id="sTokOk">Anmelden</button></div>
+    <button class="btn" id="sTokOk">Anmelden</button>
+    <div id="sEk" hidden><p class="hint">Auf diesem Gerät ist die Einkaufsliste eingerichtet.</p><button class="btn sec" id="sEkOk">Schlüssel der Einkaufsliste übernehmen</button></div></div>
     <div class="err">${esc(err||'')}</div>`;
   $('#sInvOk').onclick=()=>{const c=parseInvite($('#sInv').value);if(!c)return renderSetup('Der Link ist nicht vollständig.');cfg=c;saveCfg();boot()};
+  let ek=null;try{ek=JSON.parse(localStorage.getItem('einkauf.cfg')||'null')}catch{}
+  if(ek&&ek.token){$('#sEk').hidden=false;$('#sEkOk').onclick=()=>{cfg={rolle:'vermieter',token:ek.token};saveCfg();boot()}}
   $('#sTokOk').onclick=()=>{const t=$('#sTok').value.trim();if(!t)return;cfg={rolle:'vermieter',token:t};saveCfg();boot()};
 }
 function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.removeItem(LS);cfg=null;renderSetup()}}
