@@ -415,7 +415,7 @@ const V={tab:'akt',offen:new Set(),msgs:{},abrList:null};
 const SEEN='nk.gelesen';
 const gelesen=()=>{try{return JSON.parse(localStorage.getItem(SEEN)||'{}')}catch{return{}}};
 const merkeGelesen=(k,n)=>{const g=gelesen();g[k]=n;localStorage.setItem(SEEN,JSON.stringify(g))};
-const ICON_KAL='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const ICON_KAL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5h14v17l-2.33-1.5-2.34 1.5L12 19l-2.33 1.5L7.33 19 5 20.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></svg>';
 /* Knopfzeile unter dem Kopf; items: [{t, label, rund, bdg}] */
 function knopfzeile(items,aktiv,onClick){
   let nav=$('#vnav');if(!nav){nav=document.createElement('nav');nav.id='vnav';$('header').after(nav)}
@@ -491,7 +491,7 @@ function vAktuell(){
   const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag');
   const jahre=[String(jh)];if(mon===12)jahre.push(String(jh+1));
   $('#main').innerHTML=
-    (bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'von Claude ausgelesen – bitte prüfen',neu:bv.length,body:bv.map(belegVorschlagHTML).join('')}):'')+
+    (bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'automatisch ausgelesen – bitte prüfen',neu:bv.length,body:bv.map(belegVorschlagHTML).join('')}):'')+
     zaehlerStandKarte(String(jh))+
     jahre.map(j=>belegJahrKarte(j)).join('');
   bindSp($('#main'));bindBelegVorschlaege();bindBelegKacheln();
@@ -562,14 +562,14 @@ function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j}={}){
   return sp({id,titel,unter:`01.01.–31.12.${j} · ${+j>jh?'beginnt':+j<jh?'abgeschlossen':'laufend'} · ${fertig} von ${pflicht.length} vollständig`,
     body:`<div class="tiles">${ks.map(x=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
         <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${STTXT[x.st][0]} ${STTXT[x.st][1]}</span></button>`).join('')}
-      <label class="tile st-neu" title="Unterlage hochladen – Claude ordnet sie zu"><span class="e">📎</span>Unterlage hochladen<span class="sx">Claude ordnet zu</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
+      <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage hochladen<span class="sx">automatische Zuordnung</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
 }
 function bindBelegKacheln(root=document){
   root.querySelectorAll('.tile[data-k]').forEach(t=>t.onclick=()=>katDialog(KAT.find(k=>k.id===t.dataset.k),t.dataset.j));
   root.querySelectorAll('.bFile').forEach(i=>i.onchange=e=>{const f=e.target.files[0];if(f)ladeZumAuslesen(f)});
 }
 const belegVorschlagHTML=b=>`<div class="item bv" data-bid="${esc(b.id)}"><b>${esc(b.dateiname||b.text)}</b> ${b.datei?'· <a href="#" class="bvOpen">📎 öffnen</a>':''}
-  ${b.claude?`<p class="hint">Claude: ${esc(b.claude)}</p>`:''}${belegFelder(b)}
+  ${b.claude?`<p class="hint">Erkannt: ${esc(b.claude)}</p>`:''}${belegFelder(b)}
   <div class="knoepfe"><button class="btn sm bvOk">Übernehmen</button><button class="btn sm sec bvNo">Verwerfen</button></div></div>`;
 function bindBelegVorschlaege(){
   $$('.bv').forEach(el=>{const id=el.dataset.bid,b0=D.bel.data.liste.find(x=>x.id===id);bindFelder(el);
@@ -651,7 +651,7 @@ function zaehlerBody(z){
       <div class="row"><div><label>Datum</label><input type="date" class="eD" value="${esc(a.datum)}"></div>
       ${ht?`<div><label>HT (kWh)</label><input class="eHT" inputmode="decimal" value="${a.ht??''}"></div><div><label>NT (kWh)</label><input class="eNT" inputmode="decimal" value="${a.nt??''}"></div>`
           :`<div><label>Stand (${esc(z.einheit||'')})</label><input class="eW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):''}"></div>`}</div>
-      ${a.claude?`<p class="hint">Claude: ${esc(a.claude)}</p>`:''}
+      ${a.claude?`<p class="hint">Erkannt: ${esc(a.claude)}</p>`:''}
       ${p.ok?'<p class="hint ok">✓ passt zum bisherigen Verbrauch</p>':p.hin.map(h=>`<p class="warn">⚠︎ ${esc(h)}</p>`).join('')}
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
     <p class="hint leer">Nr. ${esc(z.nr)}${z.modell?' · '+esc(z.modell):''}${z.eichfrist?` · Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}${z.notiz?' · '+esc(z.notiz):''}</p>
@@ -661,7 +661,7 @@ function zaehlerBody(z){
 function zaehlerForm(z){const ht=z.art==='heizstrom';
   return `<h4>Stand eintragen</h4><div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
     ${ht?'<div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div>':`<div><label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal"></div>`}</div>
-    <label>Foto (optional – ohne Stand liest Claude es aus)</label>
+    <label>Foto (optional – ohne Stand wird es automatisch ausgelesen)</label>
     <div class="knoepfe" style="margin-top:0"><label class="btn sm sec">📷 Kamera<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">🖼️ Galerie / Datei<input type="file" accept="image/*" class="zF" hidden></label><span class="zFn hint"></span></div>
     <div class="zHint"></div><button class="btn sm zOk">Speichern</button>`}
 async function bestaetige(id,p){await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p||{},{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');quittiere(id,true)}
@@ -825,16 +825,17 @@ const KAT=[
   {id:'wasser',e:'💧',name:'Wasser',arten:['wasser','regenwasser']},
   {id:'heizstrom',e:'⚡',name:'Heizstrom',arten:['heizung']},
   {id:'versicherung',e:'🏠',name:'Gebäude­versicherung',arten:['versicherung']},
-  {id:'verwaltung',e:'📋',name:'Verwaltung',arten:['ista'],optional:true,info:'nicht umlagefähig'}];
+  {id:'sonstiges',e:'📦',name:'Sonstiges',arten:['ista'],optional:true}];
+for(const k of KAT)Object.defineProperty(k,'alleArten',{get(){if(k.id!=='sonstiges')return k.arten;const fest=KAT.filter(x=>x.id!=='sonstiges').flatMap(x=>x.arten);return (D.stamm.data.kostenarten||[]).map(x=>x.id).filter(id=>!fest.includes(id))}});
 const kaName=id=>(D.stamm.data.kostenarten.find(k=>k.id===id)||{name:id}).name;
 const jahrGrenzen=j=>[NK.dn(j+'-01-01'),NK.dn(j+'-12-31')];
 function belegeVon(kat,j){const [a,e]=jahrGrenzen(j);
-  return D.bel.data.liste.filter(b=>b.status!=='vorschlag'&&kat.arten.includes(b.kostenart)&&NK.dn(b.bis||b.datum)>=a&&NK.dn(b.von||b.datum)<=e)
+  return D.bel.data.liste.filter(b=>b.status!=='vorschlag'&&kat.alleArten.includes(b.kostenart)&&NK.dn(b.bis||b.datum)>=a&&NK.dn(b.von||b.datum)<=e)
     .sort((x,y)=>(x.von||'').localeCompare(y.von||''));}
 /* Status einer Kachel: ok = deckungsgleich mit dem Kalenderjahr, abw = abweichender Zeitraum / anteilig, teil = Lücken, fehlt, offen (laufendes Jahr) */
 function katStatus(kat,j){
   const [a,e]=jahrGrenzen(j),bs=belegeVon(kat,j),laufend=j>=today().slice(0,4);
-  const teile=[];for(const art of kat.arten){if(art==='regenwasser'||!kat.jeWohnung)teile.push({art});else for(const w of D.stamm.data.wohnungen)teile.push({art,w:w.id})}
+  const teile=[];for(const art of kat.optional?[...new Set(bs.map(b=>b.kostenart))]:kat.arten){if(art==='regenwasser'||!kat.jeWohnung)teile.push({art});else for(const w of D.stamm.data.wohnungen)teile.push({art,w:w.id})}
   let alleDa=true,deckungsgleich=true,teilweise=false;
   for(const t of teile){const tb=bs.filter(b=>b.kostenart===t.art&&(!t.w||b.wohnung===t.w));const tage=new Set();
     for(const b of tb){for(let x=Math.max(a,NK.dn(b.von||b.datum));x<=Math.min(e,NK.dn(b.bis||b.datum));x++)tage.add(x);if(b.von!==j+'-01-01'||b.bis!==j+'-12-31')deckungsgleich=false}
@@ -856,7 +857,7 @@ async function ladeZumAuslesen(f){
     const name=stamp();const bytes=img?await shrink(f,2400):new Uint8Array(await f.arrayBuffer());
     await putFile(DATEN,`eingang/belege/${name}.json`,enc(JSON.stringify({dateiname:f.name,von:'Vermieter',hochgeladen:new Date().toISOString()})),'Angaben zur Unterlage');
     await putFile(DATEN,`eingang/belege/${name}.${ext}`,bytes,'Unterlage '+f.name);
-    setStatus(`„${f.name}“ hochgeladen – Claude liest sie aus, der Vorschlag erscheint in 1–3 Minuten im Eingang.`)}
+    setStatus(`„${f.name}“ hochgeladen – sie wird automatisch ausgelesen und zugeordnet, der Vorschlag erscheint in 1–3 Minuten im Eingang.`)}
   catch(x){setStatus('⚠︎ '+x.message)}
 }
 /* Dialog einer Kachel: vorhandene Belege vorausgefüllt bearbeiten, neue anlegen */
