@@ -272,12 +272,12 @@ function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.remove
 
 /* =====================================================================
    Ablese-Rundgang der Mieter: je Zähler eine Zeile mit Kamera- und Bild-Knopf.
-   Zeichen hinter dem Namen: ⚡ rot = fehlt / neu fotografieren,
+   Zeichen hinter dem Namen: ⚡ rot = Erfassung wiederholen, kein Zeichen = noch nicht erfasst,
    ✓ blassgrün = erfasst (wird geprüft), ✓ kräftig grün = geprüft und übernommen
    ===================================================================== */
 const ICON_CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7.5 6.5H4.5A1.5 1.5 0 0 0 3 8v10a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V8a1.5 1.5 0 0 0-1.5-1.5h-3z"/><circle cx="12" cy="12.75" r="3.5"/></svg>';
 const ICON_BILD='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5"/></svg>';
-const MARK={fehlt:'<span class="mk mk-fehlt" title="fehlt noch"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg></span>',erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
+const MARK={leer:'<span class="mk"></span>',wdh:'<span class="mk mk-fehlt" title="bitte noch einmal fotografieren"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg></span>',erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
 async function rundgang(box,opts){
   const datumEl=box.querySelector('.rgDat'),liste=box.querySelector('.rgListe'),prog=box.querySelector('.rgProg');
   const slots=[];for(const z of opts.zaehler){if(z.art==='heizstrom'){slots.push({z,tarif:'HT',label:'Anzeige 1.8.1'});slots.push({z,tarif:'NT',label:'Anzeige 1.8.2'})}else slots.push({z,tarif:null})}
@@ -286,12 +286,12 @@ async function rundgang(box,opts){
   const zeichne=async()=>{
     const datum=datumEl.value||today();let erf=new Map();try{erf=await erfassungen(opts.repo,datum)}catch{}
     for(const [k,v] of lokal)if(k.startsWith(datum+'#')&&!erf.has(k.slice(datum.length+1)))erf.set(k.slice(datum.length+1),v);
-    const n=slots.filter(x=>{const e=erf.get(key(x));return e&&e.st!=='fehlt'}).length;
+    const n=slots.filter(x=>{const e=erf.get(key(x));return e&&e.st!=='wdh'}).length;
     prog.textContent=`${n} von ${slots.length} erfasst`;
-    liste.innerHTML=slots.map((x,i)=>{const e=erf.get(key(x))||{st:'fehlt'};
+    liste.innerHTML=slots.map((x,i)=>{const e=erf.get(key(x))||{st:'leer'};
       return `<div class="rgZ"><div class="rgT"><b>${esc(x.z.name)}${x.tarif?' · '+x.tarif:''}</b> ${MARK[e.st]}
           <div class="hint">Nr. ${esc(x.z.nr)}${x.label?' · '+x.label:''}${x.z.hinweis?' · '+esc(x.z.hinweis):''}</div>
-          ${e.text?`<div class="hint ${e.st==='fehlt'?'err':''}">${esc(e.text)}</div>`:''}</div>
+          ${e.text?`<div class="hint ${e.st==='wdh'?'err':''}">${esc(e.text)}</div>`:''}</div>
         <label class="ib" title="Foto aufnehmen">${ICON_CAM}<input type="file" accept="image/*" capture="environment" data-i="${i}" hidden></label>
         <label class="ib" title="Bild auswählen">${ICON_BILD}<input type="file" accept="image/*" data-i="${i}" hidden></label></div>`}).join('');
     liste.querySelectorAll('input[type=file]').forEach(inp=>inp.onchange=async()=>{
@@ -319,7 +319,7 @@ async function erfassungen(repo,datum){
     m.set(k,!q?{st:'erfasst',text:'Foto angekommen – der Stand wird ausgelesen.'}
       :q.status==='akzeptiert'?{st:'ok',text:'übernommen: '+stand}
       :q.status==='erkannt'?{st:'erfasst',text:'erkannt: '+stand}
-      :{st:'fehlt',text:q.text||'Bitte noch einmal fotografieren.'});
+      :{st:'wdh',text:q.text||'Bitte noch einmal fotografieren.'});
   }));
   return m;
 }
@@ -383,9 +383,9 @@ async function renderMieter(){
         <tr><td>Zähler</td><td>${zs.map(z=>esc(z.name)).join('<br>')||'–'}</td></tr></table>`})+
       sp({id:'ihilfe',titel:'So funktioniert die App',unter:'Zählerstände, Nachrichten, Abrechnung',
         body:`<p class="leer"><b>Zählerstand:</b> Zum Jahresende (und bei Ein- oder Auszug) jeden Zähler fotografieren. Den Stand liest die App selbst aus.</p>
-        <p class="zeichen">${MARK.fehlt} fehlt noch – oder bitte noch einmal fotografieren<br>${MARK.erfasst} erfasst, wird vom Vermieter geprüft<br>${MARK.ok} geprüft und übernommen</p>
+        <p class="zeichen">${MARK.wdh} bitte noch einmal fotografieren (Erfassung wiederholen)<br>${MARK.erfasst} erfasst, wird vom Vermieter geprüft<br>${MARK.ok} geprüft und übernommen</p>
         <p><b>Heizstrom:</b> Den Zähler nicht anleuchten – die Anzeige wechselt von selbst zwischen 1.8.1 (HT) und 1.8.2 (NT). Kurz warten und jeweils fotografieren.</p>
-        <p><b>Erfassung wiederholen:</b> Einfach erneut fotografieren – es zählt immer die neueste Aufnahme des gewählten Datums.</p>
+        <p><b>Erfassung wiederholen:</b> Einfach erneut fotografieren – es zählt immer die neueste Aufnahme des gewählten Datums. Zähler ohne Zeichen sind noch nicht erfasst.</p>
         <p><b>Nachrichten:</b> Für Fragen an den Vermieter. Neue Antworten zeigt ein roter Punkt.</p>
         <p class="leer"><b>Abrechnung:</b> Hier liegt Ihre jährliche Nebenkostenabrechnung zum Ansehen, Drucken oder Speichern als PDF.</p>`})+
       installKarte()+
