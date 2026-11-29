@@ -337,7 +337,7 @@ function vEingang(){
         <button class="btn sm bvOk">Übernehmen</button> <button class="btn sm sec bvNo">Verwerfen</button></div>`).join(''):'<p class="hint">Nichts zu prüfen.</p>'})()}
     <button class="btn sec" id="imp">Postfächer jetzt prüfen</button>
     <p class="hint">Neue Fotos werden sonst automatisch ausgewertet, sobald sie hochgeladen sind.</p></div>
-    ${st.wohnungen.map(w=>`<div class="card"><h3>Nachrichten ${esc(w.name)}</h3><div class="th" data-p="${esc(w.postfach)}">Lade …</div></div>`).join('')}`;
+    ${st.wohnungen.map(w=>`<div class="card"><h3>Nachrichten ${esc(wName(w))}</h3><div class="th" data-p="${esc(w.postfach)}">Lade …</div></div>`).join('')}`;
   $$('img[data-foto]').forEach(i=>fotoInto(i,DATEN,i.dataset.foto));
   $$('[data-id]').forEach(el=>{const id=el.dataset.id;
     el.querySelector('.eOk').onclick=async()=>{
@@ -372,7 +372,7 @@ function vZaehler(){
   const st=D.stamm.data, abl=D.abl.data.liste;
   const ru=V.rundgang||'EG2';
   $('#main').innerHTML=`<details class="card" id="rgBox" ${V.rgOffen?'open':''}><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">📋 Ablese-Rundgang / Übergabe</h3></summary>
-      <label>Welche Zähler?</label><select id="rgW">${st.wohnungen.map(w=>`<option value="${w.id}"${ru===w.id?' selected':''}>${esc(w.name)} + Heizstrom</option>`).join('')}<option value="alle"${ru==='alle'?' selected':''}>Alle Zähler (Jahresablesung)</option></select>
+      <label>Welche Zähler?</label><select id="rgW">${st.wohnungen.map(w=>`<option value="${w.id}"${ru===w.id?' selected':''}>${esc(wName(w))}${zaehlerFuer(w.id).some(z=>z.art==='heizstrom')?' + Heizstrom':''}</option>`).join('')}<option value="alle"${ru==='alle'?' selected':''}>Alle Zähler (Jahresablesung)</option></select>
       <div id="rgIn"></div></details>`+st.zaehler.filter(z=>z.art!=='hauptwasser'||true).map(z=>{
     const rs=abl.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen').sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,6);
     const ht=z.art==='heizstrom', abgel=z.eichfrist&&z.eichfrist<today();
@@ -387,7 +387,7 @@ function vZaehler(){
         <div class="row" style="gap:6px"><label class="btn sm sec" style="flex:0 0 auto;margin:0">📷 Kamera<input type="file" accept="image/*" capture="environment" class="zF1" hidden></label><label class="btn sm sec" style="flex:0 0 auto;margin:0">🖼️ Galerie / Datei<input type="file" accept="image/*" class="zF2" hidden></label><span class="zFn hint" style="align-self:center"></span></div>
         <div class="zHint"></div><button class="btn sm zOk">Speichern</button></details></div>`}).join('');
   const rgStart=()=>{const w=$('#rgW').value;V.rundgang=w;
-    const zs=st.zaehler.filter(z=>z.art!=='hauptwasser'&&(w==='alle'||z.wohnung===w||z.art==='heizstrom'));
+    const zs=w==='alle'?st.zaehler.filter(z=>z.art!=='hauptwasser'):zaehlerFuer(w);
     $('#rgIn').innerHTML=rundgangHTML('', 'Zähler der Reihe nach abhaken: 📷 tippen, fotografieren – Claude liest den Stand aus, du bestätigst ihn im Eingang. Beim Heizstromzähler warten, bis 1.8.1 bzw. 1.8.2 angezeigt wird (nicht anleuchten).');
     rundgang($('#rgIn .rg'),{zaehler:zs,repo:DATEN,von:'Vermieter',erfasst:async d=>{const m=await erfasstImEingang(DATEN,d);
       for(const a of D.abl.data.liste)if(a.datum===d&&a.status!=='verworfen'){if(a.wert!=null)m.set(a.zaehler,true);if(a.ht!=null)m.set(a.zaehler+'|HT',true);if(a.nt!=null)m.set(a.zaehler+'|NT',true)}
@@ -495,7 +495,7 @@ function vBelege(){
 function belegFelder(b={}){
   const st=D.stamm.data;
   return `<label>Kostenart</label><select class="fK">${st.kostenarten.map(k=>`<option value="${k.id}"${b.kostenart===k.id?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
-    <div class="fWBox"><label>Wohnung (bei eigener Tonne)</label><select class="fW">${st.wohnungen.map(w=>`<option value="${w.id}"${b.wohnung===w.id?' selected':''}>${esc(w.name)}</option>`).join('')}</select></div>
+    <div class="fWBox"><label>Wohnung (bei eigener Tonne)</label><select class="fW">${st.wohnungen.map(w=>`<option value="${w.id}"${b.wohnung===w.id?' selected':''}>${esc(wName(w))}</option>`).join('')}</select></div>
     <label>Bezeichnung</label><input class="fT" value="${esc(b.text||'')}" placeholder="z. B. Grundsteuer B 2027">
     <div class="row"><div><label>Betrag brutto (€, umlagefähig)</label><input class="fB" inputmode="decimal" value="${b.betrag!=null?String(b.betrag).replace('.',','):''}"></div><div><label>Datum der Unterlage</label><input type="date" class="fD" value="${esc(b.datum||today())}"></div></div>
     <div class="row"><div><label>Leistung von</label><input type="date" class="fV" value="${esc(b.von||'')}"></div><div><label>bis</label><input type="date" class="fE" value="${esc(b.bis||'')}"></div></div>
@@ -587,7 +587,7 @@ Die Kosten werden jeweils zu ${Math.round((st.heizung.grundanteil_heizung??.4)*1
 function vHaus(){
   const st=D.stamm.data;
   $('#main').innerHTML=`${st.wohnungen.map(w=>{const mvs=st.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von));
-    return `<div class="card" data-w="${w.id}"><h3>${esc(w.name)} · ${num(w.flaeche)} m²</h3>
+    return `<div class="card" data-w="${w.id}"><h3>${esc(wName(w))} · ${num(w.flaeche)} m²</h3>
       ${mvs.map(m=>{const vz=(m.vorauszahlung||[]).slice().sort((a,b)=>a.ab.localeCompare(b.ab)).pop();
         return `<div style="border-top:1px solid var(--line);padding:6px 0" data-m="${m.id}"><b>${esc(m.name)}</b> <span class="hint">${fd(m.von)}–${m.bis?fd(m.bis):'heute'} · ${m.personen} Pers. · Vorauszahlung ${eur(vz?vz.betrag:0)}/Monat</span>
         ${m.notiz?`<br><span class="warn" style="font-size:13px">${esc(m.notiz)}</span>`:''}
@@ -632,11 +632,13 @@ function vHaus(){
   $('#jsOk').onclick=async()=>{let j;try{j=JSON.parse($('#js').value)}catch(e){return alert('JSON fehlerhaft: '+e.message)}
     try{await saveD('stamm',d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,j)},'Stammdaten bearbeitet');vHaus();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}};
 }
+function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>z.art!=='hauptwasser'&&(z.wohnung===wid||z.ablesung_durch===wid))}
+function wName(w){const mv=aktMieter(w.id);const basis=w.name.replace(/\s*\(.*\)\s*$/,'');return mv?`${basis} (${mv.name.trim().split(/\s+/).pop()})`:basis}
 function aktMieter(wid){const t=today();return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&m.von<=t&&(!m.bis||m.bis>=t)).pop()||D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis).pop()}
 async function writeInfo(w){
   const st=D.stamm.data,mv=aktMieter(w.id);
-  const info={wohnung:w.id,wohnungName:w.name,name:mv?mv.name:'',haus:st.haus.name+', '+st.haus.ort,vermieter:st.haus.vermieter,
-    zaehler:st.zaehler.filter(z=>z.wohnung===w.id).map(z=>({nr:z.nr,name:z.name,einheit:z.einheit,hinweis:z.art==='waerme'?'vorher Taste drücken':''})),
+  const info={wohnung:w.id,wohnungName:wName(w),name:mv?mv.name:'',haus:st.haus.name+', '+st.haus.ort,vermieter:st.haus.vermieter,
+    zaehler:zaehlerFuer(w.id).map(z=>({nr:z.nr,name:z.name,art:z.art,einheit:z.einheit,hinweis:z.art==='waerme'?'vorher Taste drücken':z.art==='heizstrom'?'im Keller · nicht anleuchten, Anzeige wechselt von selbst':''})),
     aktualisiert:new Date().toISOString()};
   const ex=await fetch(capi(w.postfach,'info.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
   await putFile(w.postfach,'info.json',enc(JSON.stringify(info,null,1)),'Postfach-Info',sha);
