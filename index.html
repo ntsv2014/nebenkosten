@@ -191,7 +191,8 @@ async function renderMieter(){
     m.innerHTML=`<div class="card"><h3>Zählerstand melden</h3>
       <p class="hint" style="margin-top:0">Bitte das Foto so aufnehmen, dass <b>Zählernummer und Stand</b> gut lesbar sind. Beim Wärmezähler vorher die Taste drücken, damit die Anzeige leuchtet.</p>
       ${zs.length?zs.map(z=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(z.name)}</b><br><span class="hint">Nr. ${esc(z.nr)}${z.hinweis?' · '+esc(z.hinweis):''}</span><br>
-        <label class="btn sm" style="display:inline-block;color:#fff;width:auto">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-nr="${esc(z.nr)}" hidden></label></div>`).join(''):'<p class="hint">Noch keine Zähler hinterlegt.</p>'}
+        <label class="btn sm" style="display:inline-block;color:#fff;width:auto">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-nr="${esc(z.nr)}" hidden></label>
+        <label class="btn sm sec" style="display:inline-block;width:auto">🖼️ Aus Galerie<input type="file" accept="image/*" data-nr="${esc(z.nr)}" hidden></label></div>`).join(''):'<p class="hint">Noch keine Zähler hinterlegt.</p>'}
       <label>Datum der Ablesung</label><input type="date" id="mDat" value="${today()}">
       </div><div class="card"><h3>Ihre Meldungen</h3><div id="mList" class="hint">Lade …</div></div>`;
     $$('input[type=file][data-nr]').forEach(inp=>inp.onchange=async()=>{
@@ -319,14 +320,16 @@ function vZaehler(){
       <details><summary>Stand eintragen</summary>
         <div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
         ${ht?'<div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div>':`<div><label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal"></div>`}</div>
-        <label>Foto (optional – ohne Stand liest Claude es aus)</label><input type="file" accept="image/*" capture="environment" class="zF">
+        <label>Foto (optional – ohne Stand liest Claude es aus)</label>
+        <div class="row" style="gap:6px"><label class="btn sm sec" style="flex:0 0 auto;margin:0">📷 Kamera<input type="file" accept="image/*" capture="environment" class="zF1" hidden></label><label class="btn sm sec" style="flex:0 0 auto;margin:0">🖼️ Galerie / Datei<input type="file" accept="image/*" class="zF2" hidden></label><span class="zFn hint" style="align-self:center"></span></div>
         <div class="zHint"></div><button class="btn sm zOk">Speichern</button></details></div>`}).join('');
   $$('[data-nr]').forEach(el=>{const nr=el.dataset.nr;
     const inp=el.querySelector('.zW');
+    el.querySelectorAll('.zF1,.zF2').forEach(x=>x.onchange=()=>{el._foto=x.files[0];el.querySelector('.zFn').textContent=el._foto?'✓ '+el._foto.name:''});
     if(inp) inp.oninput=()=>{const v=pnum(inp.value);if(v==null)return;const p=NK.pruefeStand(D.stamm.data,D.abl.data,nr,el.querySelector('.zD').value,v);
       el.querySelector('.zHint').innerHTML=p.hinweise.map(h=>`<p class="${p.ok?'hint':'warn'}" style="margin:4px 0">${p.ok?'':'⚠︎ '}${esc(h)}</p>`).join('')};
     el.querySelector('.zOk').onclick=async()=>{
-      const datum=el.querySelector('.zD').value, f=el.querySelector('.zF').files[0];
+      const datum=el.querySelector('.zD').value, f=el._foto;
       const e={id:nr+'_'+datum+'_'+Math.random().toString(36).slice(2,5),zaehler:nr,datum,quelle:'vermieter',status:'bestaetigt'};
       if(inp){e.wert=pnum(inp.value)}else{e.ht=pnum(el.querySelector('.zHT').value);e.nt=pnum(el.querySelector('.zNT').value);if(e.ht==null||e.nt==null)e.ht=e.nt=undefined}
       const ohneStand=inp?e.wert==null:e.ht==null;
