@@ -171,9 +171,7 @@ function renderSetup(err){
     const t=$('#sAll').value.trim().replace(/\s+/g,''); if(!t) return;
     const ok=await fetch(`https://api.github.com/repos/${OWNER}/${DATEN}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}}).then(r=>r.status).catch(()=>0);
     if(ok===401){$('#sAllMsg').innerHTML='<span class="err">GitHub erkennt diesen Schlüssel nicht – bitte vollständig kopieren.</span>';return}
-    const done=[];
-    for(const k of ['einkauf.cfg','todo.cfg']){try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c){c.token=t;localStorage.setItem(k,JSON.stringify(c));done.push(k==='einkauf.cfg'?'Einkaufsliste':'To-do')}}catch{}}
-    cfg={rolle:'vermieter',token:t};saveCfg();done.push('Nebenkosten');
+    const done=setzeUeberall(t);
     $('#sAllMsg').textContent='Eingetragen in: '+done.join(', ')+'. Die anderen Apps einmal schließen und neu öffnen.';
     if(ok!==200){$('#sAllMsg').innerHTML+='<br><span class="err">Hinweis: Der Schlüssel hat keinen Zugriff auf nebenkosten-daten ('+ok+') – Repos beim Token ergänzen.</span>';return}
     setTimeout(boot,1500);
@@ -181,6 +179,12 @@ function renderSetup(err){
   let ek=null;try{ek=JSON.parse(localStorage.getItem('einkauf.cfg')||'null')}catch{}
   if(ek&&ek.token){$('#sEk').hidden=false;$('#sEkOk').onclick=()=>{cfg={rolle:'vermieter',token:ek.token};saveCfg();boot()}}
   $('#sTokOk').onclick=()=>{const t=$('#sTok').value.trim();if(!t)return;cfg={rolle:'vermieter',token:t};saveCfg();boot()};
+}
+function setzeUeberall(t){
+  const done=[];
+  for(const k of ['einkauf.cfg','todo.cfg']){try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c){c.token=t;localStorage.setItem(k,JSON.stringify(c));done.push(k==='einkauf.cfg'?'Einkaufsliste':'To-do')}}catch{}}
+  cfg={rolle:'vermieter',token:t};saveCfg();done.push('Nebenkosten');
+  return done;
 }
 function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.removeItem(LS);cfg=null;renderSetup()}}
 
@@ -234,7 +238,7 @@ async function renderMieter(){
   } else {
     m.innerHTML=`<div class="card"><h3>Dieses Gerät</h3><p>Angemeldet für <b>${esc(M.info.name||cfg.name||'')}</b>, ${esc(M.info.wohnungName||M.info.wohnung||'')}.</p>
       <p class="hint">Ihre Fotos und Nachrichten liegen in einem eigenen, privaten Postfach, das nur Sie und der Vermieter sehen.</p>
-      <button class="btn sec" id="lo">Abmelden</button></div>`;
+      <button class="btn sec" id="lo">Abmelden</button> <button class="btn sec" id="vqr">Schlüssel auf anderes Gerät übertragen</button><div id="vqrOut"></div></div>`;
     $('#lo').onclick=logout;
   }
 }
@@ -483,6 +487,9 @@ function vHaus(){
     <div class="card"><h3>Dieses Gerät</h3><p class="hint">Angemeldet als Vermieter.</p><button class="btn sec" id="lo">Abmelden</button>
       <details><summary>Stammdaten als JSON bearbeiten</summary><textarea id="js" style="min-height:300px;font:12px monospace">${esc(JSON.stringify(st,null,1))}</textarea><button class="btn sm" id="jsOk">Speichern</button></details></div>`;
   $('#lo').onclick=logout;
+  $('#vqr').onclick=()=>{const link=location.origin+location.pathname+'#vschluessel='+btoa(cfg.token);const o=$('#vqrOut');
+    o.innerHTML=`<div class="qr"></div><p class="hint">Mit der Kamera des anderen Geräts scannen und den Link in Chrome öffnen. Der Schlüssel wird dort in Nebenkosten, Einkaufsliste und To-do eingetragen. Enthält deinen persönlichen Schlüssel – nicht weitergeben.</p><button class="btn sm sec" id="vqrX">QR-Code ausblenden</button>`;
+    qrInto(o.querySelector('.qr'),link);$('#vqrX').onclick=()=>{o.innerHTML=''}};
   $$('[data-m]').forEach(el=>{const id=el.dataset.m,ok=el.querySelector('.mOk');if(!ok)return;ok.onclick=async()=>{
     const ab=el.querySelector('.mAb').value,bt=pnum(el.querySelector('.mBt').value),p=parseInt(el.querySelector('.mP').value);
     try{await saveD('stamm',d=>{const m=d.mietverhaeltnisse.find(x=>x.id===id);if(bt!=null&&ab)(m.vorauszahlung=m.vorauszahlung||[]).push({ab,betrag:bt});if(!isNaN(p))m.personen=p;delete m.notiz},'Mietverhältnis geändert');vHaus();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}}});
@@ -541,6 +548,9 @@ async function boot(){
   }
 }
 (async()=>{
+  const vm=location.hash.match(/vschluessel=([A-Za-z0-9+/=_-]+)/);
+  if(vm){let t='';try{t=atob(vm[1])}catch{}history.replaceState(null,'',location.pathname);
+    if(t){const done=setzeUeberall(t);$('#tabs').innerHTML='';$('#main').innerHTML=`<div class="card"><h3>Schlüssel übernommen</h3><p>Eingetragen in: ${esc(done.join(', '))}.</p><p class="hint">Einkaufsliste und To-do einmal ganz schließen und neu öffnen. Wurde die Nebenkosten-App aus Chrome geöffnet, sie jetzt auch über das App-Symbol öffnen – der Schlüssel gilt dort ebenfalls.</p><button class="btn" id="vGo">Weiter</button></div>`;$('#vGo').onclick=boot;return}}
   const c=parseInvite(location.hash);
   if(c){const link=location.href;history.replaceState(null,'',location.pathname);cfg=c;saveCfg();
     if(IOS&&!STANDALONE) return renderIosInstall(link,c.name)}
