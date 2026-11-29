@@ -7,7 +7,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<meta name="theme-color" content="#7ec8f2">
+<meta name="theme-color" content="#14532d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Nebenkosten">
 <style>
@@ -656,7 +657,7 @@ function zaehlerBody(z){
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
     <p class="hint leer">Nr. ${esc(z.nr)}${z.modell?' · '+esc(z.modell):''}${z.eichfrist?` · Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}${z.notiz?' · '+esc(z.notiz):''}</p>
     <table><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th></tr>
-      ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status)}</span>`}${a.foto?' 📷':''}</td></tr>`).join('')}</table>`;
+      ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}${a.foto?' 📷':''}</td></tr>`).join('')}</table>`;
 }
 function zaehlerForm(z){const ht=z.art==='heizstrom';
   return `<h4>Stand eintragen</h4><div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
@@ -930,7 +931,7 @@ function abrechnungHTML(r,n){
 <p>Abrechnungszeitraum: <b>${fd(r.von)} bis ${fd(r.bis)}</b> · Ihr Nutzungszeitraum: <b>${fd(n.von)} bis ${fd(n.bis)}</b> (${n.tage} Tage)<br>
 Wohnung: ${esc(n.wohnungName)}, ${num(n.flaeche)} m² Wohnfläche</p>
 <table><tr><th>Kostenart</th><th class="n">Gesamtkosten Haus</th><th>Ihr Anteil nach</th><th class="n">Ihr Betrag</th></tr>
-${n.posten.filter(p=>p.betrag||p.gesamt).map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${eur(p.gesamt)}</td><td class="k">${esc(p.schluessel)}</td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
+${n.posten.filter(p=>p.betrag||p.gesamt).map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${eur(p.gesamt)}</td><td class="k">${esc(String(p.schluessel).replace(/\s*\((teilweise )?(interpoliert|geschätzt)\)/g,''))}</td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
 <tr class="s"><td colspan="3">Ihre Kosten</td><td class="n">${eur(n.summe)}</td></tr>
 <tr><td colspan="3">abzüglich Ihrer Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
 <tr class="s"><td colspan="3">${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n">${eur(Math.abs(n.saldo))}</td></tr></table>
