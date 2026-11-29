@@ -161,8 +161,23 @@ function renderSetup(err){
     <input id="sTok" name="nk-token" type="text" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
     <button class="btn" id="sTokOk">Anmelden</button>
     <div id="sEk" hidden><p class="hint">Auf diesem Gerät ist die Einkaufsliste eingerichtet.</p><button class="btn sec" id="sEkOk">Schlüssel der Einkaufsliste übernehmen</button></div></div>
+    <div class="card"><h3>Neuer Schlüssel für alle Apps</h3>
+    <p class="hint" style="margin-top:0">Wurde der GitHub-Token erneuert („Regenerate token“), hier den neuen einfügen. Er wird auf diesem Gerät gleichzeitig in Einkaufsliste, To-do und Nebenkosten eingetragen.</p>
+    <input id="sAll" type="text" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
+    <button class="btn" id="sAllOk">Überall eintragen</button><div id="sAllMsg" class="hint"></div></div>
     <div class="err">${esc(err||'')}</div>`;
   $('#sInvOk').onclick=()=>{const c=parseInvite($('#sInv').value);if(!c)return renderSetup('Der Link ist nicht vollständig.');cfg=c;saveCfg();boot()};
+  $('#sAllOk').onclick=async()=>{
+    const t=$('#sAll').value.trim().replace(/\s+/g,''); if(!t) return;
+    const ok=await fetch(`https://api.github.com/repos/${OWNER}/${DATEN}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}}).then(r=>r.status).catch(()=>0);
+    if(ok===401){$('#sAllMsg').innerHTML='<span class="err">GitHub erkennt diesen Schlüssel nicht – bitte vollständig kopieren.</span>';return}
+    const done=[];
+    for(const k of ['einkauf.cfg','todo.cfg']){try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c){c.token=t;localStorage.setItem(k,JSON.stringify(c));done.push(k==='einkauf.cfg'?'Einkaufsliste':'To-do')}}catch{}}
+    cfg={rolle:'vermieter',token:t};saveCfg();done.push('Nebenkosten');
+    $('#sAllMsg').textContent='Eingetragen in: '+done.join(', ')+'. Die anderen Apps einmal schließen und neu öffnen.';
+    if(ok!==200){$('#sAllMsg').innerHTML+='<br><span class="err">Hinweis: Der Schlüssel hat keinen Zugriff auf nebenkosten-daten ('+ok+') – Repos beim Token ergänzen.</span>';return}
+    setTimeout(boot,1500);
+  };
   let ek=null;try{ek=JSON.parse(localStorage.getItem('einkauf.cfg')||'null')}catch{}
   if(ek&&ek.token){$('#sEk').hidden=false;$('#sEkOk').onclick=()=>{cfg={rolle:'vermieter',token:ek.token};saveCfg();boot()}}
   $('#sTokOk').onclick=()=>{const t=$('#sTok').value.trim();if(!t)return;cfg={rolle:'vermieter',token:t};saveCfg();boot()};
