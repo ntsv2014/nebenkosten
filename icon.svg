@@ -1,32 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="6" dy="10" stdDeviation="9" flood-color="#000" flood-opacity="0.3"/></filter>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ebf1"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="6" dy="10" stdDeviation="9" flood-color="#000" flood-opacity="0.28"/></filter>
   </defs>
   <rect width="512" height="512" fill="#7ec8f2"/>
   <polygon points="512,0 512,512 0,512" fill="#7fd99a"/>
-  <g filter="url(#sh)">
-    <!-- Dachrahmen als Fläche: Außen-Trapez minus Innen-Trapez; die Innenecken unten sind exakt die Hausecken -->
-    <path fill="#5a0e0e" stroke="#5a0e0e" stroke-width="6" stroke-linejoin="round" fill-rule="evenodd" d="M 33.44,247.00 172.03,89.00 339.97,89.00 478.56,247.00 Z M 82.00,225.00 182.00,111.00 330.00,111.00 430.00,225.00 Z"/>
-    <polygon points="82.00,225.00 182.00,111.00 330.00,111.00 430.00,225.00" fill="#0f1e3d"/>
-    <!-- Hauskörper, schließt bündig an die Innenkante an -->
-    <path d="M 82 225 L 430 225 L 430 424 Q 430 430 424 430 L 88 430 Q 82 430 82 424 Z" fill="#0f1e3d"/>
+  <g transform="rotate(-8 256 256)">
+    <!-- Zettel mit welligem Rand -->
+    <path filter="url(#sh)" fill="url(#paper)" d="M 142 128 C 200 112, 250 142, 300 126 C 330 116, 352 108, 372 112 L 380 392 C 350 386, 320 398, 286 406 C 236 418, 196 392, 150 404 Z"/>
+    <!-- Symbole und Striche je Zeile in einem eigenen, zur linken Papierkante parallelen Koordinatensystem -->
+    <g transform="translate(193.0 183) rotate(-1.66)">
+      <path d="M 0 -27 C -11 -10, -17 0, -17 9 C -17 20, -9 26, 0 26 C 9 26, 17 20, 17 9 C 17 0, 11 -10, 0 -27 Z" fill="#7ec8f2"/>
+      <path d="M -9 8 C -10 15, -6 20, 0 21" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M 60 0 L 142 0" stroke="#1e4fa8" stroke-width="12" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(195.2 258) rotate(-1.66)">
+      <rect x="-34" y="-24" width="68" height="48" rx="6" fill="#1e4fa8"/>
+      <circle cx="-11" cy="0" r="17" fill="#7ec8f2"/>
+      <g fill="#1e4fa8" transform="translate(-11 0) scale(0.42)">
+        <path id="bl" d="M 0 -6 C 8 -22, 24 -34, 34 -26 C 38 -16, 20 -6, 6 0 Z"/>
+        <use href="#bl" transform="rotate(120)"/><use href="#bl" transform="rotate(240)"/><circle r="7"/>
+      </g>
+      <g stroke="#7ec8f2" stroke-width="3.5" stroke-linecap="round"><path d="M 14 -12 L 26 -12"/><path d="M 14 -4 L 26 -4"/><path d="M 14 4 L 26 4"/><path d="M 14 12 L 26 12"/></g>
+      <path d="M 60 0 L 142 0" stroke="#1e4fa8" stroke-width="12" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(197.6 340) rotate(-1.66)">
+      <g transform="scale(-1 1)">
+      <!-- Rolltonne: schwarz, grüner Deckel mit Überstand, Rippen unter dem Deckel, großes Rad hinten rechts -->
+      <path d="M -15 -20 L 20 -20 L 18 31 L -13 31 Z" fill="#1e4fa8"/>
+      <path d="M -6 -18 L -6 -6 M 4 -18 L 4 -6" stroke="#7ec8f2" stroke-width="3" stroke-linecap="round"/>
+      <path d="M -19 -27 L 19 -27 L 23 -24 L 23 -19 L -19 -19 Z" fill="#1e4fa8"/>
+      <rect x="-19" y="-20" width="42" height="2" fill="#7ec8f2"/>
+      <circle cx="21" cy="-23" r="3" fill="#7ec8f2"/>
+      <circle cx="14" cy="22.5" r="8.5" fill="#1e4fa8"/>
+      <circle cx="14" cy="22.5" r="4" fill="#7ec8f2"/>
+      <circle cx="14" cy="22.5" r="1.6" fill="#1e4fa8"/>
+      </g>
+      <path d="M 60 0 L 142 0" stroke="#1e4fa8" stroke-width="12" stroke-linecap="round"/>
+    </g>
   </g>
-  <!-- Wärmepumpe (Außeneinheit, weiß) -->
-  <rect x="180" y="156" width="152" height="96" rx="10" fill="#e5e7eb"/>
-  <circle cx="226" cy="204" r="36" fill="#0f1e3d"/>
-  <g fill="#e5e7eb" transform="translate(226 204) scale(0.82)">
-    <path id="bl" d="M 0 -6 C 8 -22, 24 -34, 34 -26 C 38 -16, 20 -6, 6 0 Z"/>
-    <use href="#bl" transform="rotate(120)"/>
-    <use href="#bl" transform="rotate(240)"/>
-    <circle r="8"/>
-  </g>
-  <g stroke="#6b7280" stroke-width="5" stroke-linecap="round"><path d="M 276 176 L 314 176"/><path d="M 276 192 L 314 192"/><path d="M 276 208 L 314 208"/><path d="M 276 224 L 314 224"/></g>
-  <!-- Wassertropfen (unten links) -->
-  <path d="M 150 290 C 128 326, 116 346, 116 366 C 116 386, 131 400, 150 400 C 169 400, 184 386, 184 366 C 184 346, 172 326, 150 290 Z" fill="#7dd3fc"/>
-  <path d="M 135 362 C 133 376, 140 386, 150 388" fill="none" stroke="#e0f2fe" stroke-width="6" stroke-linecap="round"/>
-  <!-- Mülltonne (unten rechts) -->
-  <rect x="326" y="314" width="72" height="86" rx="6" fill="#9ca3af"/>
-  <rect x="316" y="298" width="92" height="18" rx="6" fill="#6b7280"/>
-  <rect x="348" y="288" width="28" height="12" rx="5" fill="#6b7280"/>
-  <g stroke="#e5e7eb" stroke-width="6" stroke-linecap="round"><path d="M 344 330 L 344 384"/><path d="M 362 330 L 362 384"/><path d="M 380 330 L 380 384"/></g>
 </svg>
