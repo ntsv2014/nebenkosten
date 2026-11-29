@@ -83,7 +83,7 @@ details.jahr.akt{border-color:var(--hdr)}details.jahr.akt>summary{background:var
 :root{--schwarz:#1d1d1b}
 body.vm{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 header{position:sticky;top:0;z-index:6}header h1{padding-right:44px}
-.hico{position:absolute;right:10px;bottom:10px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;width:34px;height:34px;border-radius:50%;font-size:19px;line-height:1;cursor:pointer}
+.hico{position:absolute;right:8px;bottom:9px;border:0;background:rgba(255,255,255,.14);color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}.hico:active{background:rgba(255,255,255,.28)}
 .hico.dreht{animation:dreh 1s linear infinite}
 #vnav{position:sticky;top:calc(var(--hh,52px) - 1px);z-index:5;background:var(--bg);display:grid;gap:6px;padding:10px 12px;max-width:760px;margin:0 auto}
 .chip{position:relative;border:1.5px solid var(--hdr);background:#e3eee6;color:var(--schwarz);border-radius:999px;padding:9px 4px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;min-width:0}
@@ -430,7 +430,7 @@ async function startVermieter(){
   await loadAll();
   if(!D.stamm.data) throw new Error('Kein Zugriff auf nebenkosten-daten – beim Token fehlt dieses Repo (GitHub meldet 404).');
   $('#tabs').innerHTML='';document.body.classList.add('vm');
-  $('header').insertAdjacentHTML('beforeend','<button class="hico" id="hRef" title="Postfächer prüfen und neu laden">⟳</button>');
+  $('header').insertAdjacentHTML('beforeend','<button class="hico" id="hRef" title="Postfächer prüfen und neu laden" aria-label="Aktualisieren"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>');
   $('#hRef').onclick=aktualisieren;
   renderV(); ladeNachrichten();
 }
