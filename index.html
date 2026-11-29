@@ -539,7 +539,7 @@ function zaehlerStandKarte(j){
         return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'komplett':'offen'}};
   const neu=g=>g.zs.reduce((s,z)=>s+vorschlaegeZ(z.nr).length,0);
   return sp({id:'zst'+j,titel:'Zählerstände '+j,unter:`Ablesung ±${TOL} Tage um die Stichtage`,
-    body:`<div class="tiles">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${STTXT[x.st][0]} ${esc(x.t)}</span></button>`}).join('')}</div>`});
+    body:`<div class="tiles">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>`});
 }
 function hauptzaehlerDialog(){
   const z=D.stamm.data.zaehler.find(z=>z.art==='hauptwasser');if(!z)return;
@@ -560,7 +560,7 @@ function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j}={}){
   const pflicht=ks.filter(x=>!x.k.optional),fertig=pflicht.filter(x=>['ok','zaehler'].includes(x.st)).length;
   return sp({id,titel,unter:`01.01.–31.12.${j} · ${+j>jh?'beginnt':+j<jh?'abgeschlossen':'laufend'} · ${fertig} von ${pflicht.length} vollständig`,
     body:`<div class="tiles">${ks.map(x=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
-        <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${STTXT[x.st][0]} ${STTXT[x.st][1]}</span></button>`).join('')}
+        <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${x.k.optional?(x.bs.length?x.bs.length+(x.bs.length>1?' Belege':' Beleg'):'leer'):STTXT[x.st].filter(Boolean).join(' ')}</span></button>`).join('')}
       <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage hochladen<span class="sx">automatische Zuordnung</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
 }
 function bindBelegKacheln(root=document){
@@ -850,7 +850,7 @@ function heizZaehlerOk(jahr){
   const abl=D.abl.data.liste,a=NK.valueAt(abl,z.nr,NK.dn(jahr+'-01-01'),'ht'),e=NK.valueAt(abl,z.nr,NK.dn(jahr+'-12-31')+1,'ht');
   return a&&e?(a.art==='abgelesen'&&e.art==='abgelesen'?'abgelesen':'teils geschätzt'):null;
 }
-const STTXT={ok:['✓','komplett'],teil:['!','unvollständig'],offen:['…','offen'],fehlt:['✗','überfällig'],opt:['–','keine'],zaehler:['✓','Zählerstände']};
+const STTXT={ok:['✓','komplett'],teil:['','unvollständig'],offen:['','offen'],fehlt:['✗','überfällig'],opt:['–','keine'],zaehler:['✓','Zählerstände']};
 async function ladeZumAuslesen(f){
   try{setStatus('Lade Unterlage hoch …');const img=/^image\//.test(f.type);const ext=img?'jpg':(f.name.split('.').pop()||'pdf').toLowerCase();
     const name=stamp();const bytes=img?await shrink(f,2400):new Uint8Array(await f.arrayBuffer());
