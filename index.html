@@ -633,7 +633,7 @@ function vHaus(){
     try{await saveD('stamm',d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,j)},'Stammdaten bearbeitet');vHaus();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}};
 }
 function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>z.art!=='hauptwasser'&&(z.wohnung===wid||z.ablesung_durch===wid))}
-function wName(w){const mv=aktMieter(w.id);const basis=w.name.replace(/\s*\(.*\)\s*$/,'');return mv?`${basis} (${mv.name.trim().split(/\s+/).pop()})`:basis}
+function wName(w){const mv=D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von))[0];const basis=w.name.replace(/\s*\(.*\)\s*$/,'');return mv?`${basis} (${mv.name.trim().split(/\s+/).pop()})`:basis}
 function aktMieter(wid){const t=today();return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&m.von<=t&&(!m.bis||m.bis>=t)).pop()||D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis).pop()}
 async function writeInfo(w){
   const st=D.stamm.data,mv=aktMieter(w.id);
