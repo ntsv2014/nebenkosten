@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nebenkosten Goethestraße</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14532d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nebenkosten">
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f2;--card:#fff;--fg:#1f2937;--hdr:#14532d;--mute:#6b7280;--line:#e5e7eb;--acc:#15803d;--ok:#16a34a;--warn:#b45309;--err:#dc2626;--btn2:#e5e7eb;--hl:#fff7e6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1b1f27;--fg:#e5e7eb;--hdr:#052e16;--mute:#9ca3af;--line:#2d333d;--btn2:#2d333d;--hl:#2b2212}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{background:var(--hdr);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}header small{opacity:.8}
+#status{font-size:13px;min-height:18px;opacity:.9}
+main{padding:12px;max-width:760px;margin:0 auto}
+nav#tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav#tabs button{flex:1;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute)}
+nav#tabs button b{display:block;font-size:20px;font-weight:400}
+nav#tabs button.on{color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:16px}
+.hint{color:var(--mute);font-size:13px}
+.err{color:var(--err);font-size:14px}.warn{color:var(--warn)}
+label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}
+textarea{min-height:80px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+.btn{display:inline-block;border:0;border-radius:8px;padding:10px 14px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:8px}
+.btn.sec{background:var(--btn2);color:var(--fg)}.btn.red{background:var(--err)}.btn.sm{padding:6px 10px;font-size:14px;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;background:var(--btn2)}
+.pill.ok{background:#dcfce7;color:#166534}.pill.vs{background:#fef3c7;color:#92400e}.pill.no{background:#fee2e2;color:#991b1b}
+img.foto{max-width:100%;border-radius:8px;margin-top:6px;cursor:zoom-in}
+.msg{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:88%}
+.msg.ich{background:#dcfce7;color:#14532d;margin-left:auto}.msg.du{background:var(--btn2)}
+.msg small{display:block;opacity:.7;font-size:11px}
+.sum{font-weight:700}.big{font-size:20px;font-weight:700}
+details summary{cursor:pointer;color:var(--acc);font-size:14px;margin-top:6px}
+.qr{text-align:center}
+</style>
+</head>
+<body>
+<header><h1 id="title">Nebenkosten Goethestraße 6</h1><div id="status"></div></header>
+<main id="main"><div class="card">Lade …</div></main>
+<nav id="tabs"></nav>
+<script src="calc.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   Nebenkosten-App Goethestraße 6, Neukirchen
+   - App: öffentliches Repo „nebenkosten“ (GitHub Pages), keine eigenen Server
+   - Daten: privates Repo „nebenkosten-daten“ (nur Vermieter)
+   - Je Wohnung ein privates Postfach-Repo „nk-postfach-eg1/eg2“ (Mieter + Vermieter):
+       eingang/   Zählerfotos der Mieter (+ .json mit Angaben)
+       quittungen/ Rückmeldung des Imports (erkannter Stand)
+       nachrichten/ je Nachricht eine Datei
+       abrechnungen/ fertige Abrechnungen (HTML, druckbar)
+       info.json  Wohnung, Name, Zählerliste (schreibt der Vermieter)
+   ===================================================================== */
+const OWNER='ntsv2014', DATEN='nebenkosten-daten', LS='nk.cfg';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=x=>(x==null||isNaN(x))?'–':Number(x).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const num=(x,d=2)=>Number(x).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pnum=s=>{s=String(s||'').trim().replace(/\s/g,'');if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isNaN(v)?null:v};
+const fd=NK.fmtD, today=()=>new Date().toLocaleDateString('sv-SE');
+const setStatus=t=>{$('#status').textContent=t||''};
+let cfg=null; try{cfg=JSON.parse(localStorage.getItem(LS)||'null')}catch{}
+const saveCfg=()=>localStorage.setItem(LS,JSON.stringify(cfg));
+
+/* ---------- GitHub ---------- */
+const bytesToB64=b=>{let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(r)};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const enc=s=>new TextEncoder().encode(s);
+const hdr=x=>({Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json',...x});
+const capi=(repo,path)=>`https://api.github.com/repos/${OWNER}/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+async function getJSON(repo,path){
+  const r=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr()});
+  if(r.status===404) return {data:null,sha:null};
+  if(!r.ok) throw new Error(`${repo}/${path}: ${r.status}`);
+  const j=await r.json(); return {data:JSON.parse(b64dec(j.content)),sha:j.sha};
+}
+async function putFile(repo,path,bytes,msg,sha){
+  const body={message:msg,content:bytesToB64(bytes)}; if(sha) body.sha=sha;
+  const r=await fetch(capi(repo,path),{method:'PUT',headers:hdr(),body:JSON.stringify(body)});
+  if(r.status===409||r.status===422) throw new Error('KONFLIKT');
+  if(!r.ok) throw new Error(`Speichern fehlgeschlagen (${r.status})`);
+  return (await r.json()).content.sha;
+}
+async function getRaw(repo,path){
+  const r=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr({Accept:'application/vnd.github.raw'})});
+  if(!r.ok) throw new Error('Datei nicht gefunden ('+r.status+')');
+  return await r.blob();
+}
+async function listDir(repo,path){
+  const r=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr()});
+  return r.ok?await r.json():[];
+}
+async function delFile(repo,path){
+  const r=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr()}); if(!r.ok) return;
+  const {sha}=await r.json();
+  await fetch(capi(repo,path),{method:'DELETE',headers:hdr(),body:JSON.stringify({message:'Gelöscht: '+path,sha})});
+}
+async function shrink(file,max=2000){
+  const img=await createImageBitmap(file);
+  const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+const stamp=()=>new Date().toISOString().replace(/[-:]/g,'').replace('T','_').slice(0,15)+'_'+Math.random().toString(36).slice(2,6);
+const blobUrls={};
+async function fotoInto(img,repo,path){
+  try{const k=repo+'/'+path;blobUrls[k]=blobUrls[k]||URL.createObjectURL(await getRaw(repo,path));img.src=blobUrls[k];img.onclick=()=>open(blobUrls[k])}catch{img.alt='Foto nicht ladbar'}
+}
+
+/* ---------- Daten des Vermieters (JSON mit sha, bei Konflikt neu laden) ---------- */
+const D={stamm:{f:'stamm.json'},abl:{f:'ablesungen.json'},bel:{f:'belege.json'}};
+async function loadAll(){await Promise.all(Object.values(D).map(async d=>{const r=await getJSON(DATEN,d.f);d.data=r.data;d.sha=r.sha}))}
+async function saveD(k,mutate,msg){
+  for(let i=0;i<3;i++){
+    const d=D[k]; mutate(d.data);
+    try{d.sha=await putFile(DATEN,d.f,enc(JSON.stringify(d.data,null,1)),msg,d.sha);return}
+    catch(e){if(e.message!=='KONFLIKT')throw e;const r=await getJSON(DATEN,d.f);d.data=r.data;d.sha=r.sha}
+  }
+  throw new Error('Speichern nach mehreren Versuchen nicht möglich');
+}
+const zaehlerName=nr=>{const z=D.stamm.data.zaehler.find(z=>z.nr===nr);return z?z.name:nr};
+
+/* =====================================================================
+   Einrichtung und Einladung
+   ===================================================================== */
+const mkInvite=o=>location.origin+location.pathname+'#invite='+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function parseInvite(str){
+  const m=String(str||'').match(/invite=([A-Za-z0-9+/=_-]+)/);if(!m)return null;
+  try{const v=JSON.parse(decodeURIComponent(escape(atob(m[1]))));return v.t&&v.p?{rolle:'mieter',token:v.t,postfach:v.p,name:v.n,wohnung:v.w}:null}catch{return null}
+}
+async function qrInto(el,text){
+  try{
+    await new Promise((ok,no)=>{if(window.qrcode)return ok();const s=document.createElement('script');s.src='qrcode.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const q=qrcode(0,'M');q.addData(text);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:2});
+    const s=el.querySelector('svg');if(s){s.style.width='100%';s.style.maxWidth='260px';s.style.height='auto';s.style.background='#fff'}
+  }catch{el.textContent='QR-Code konnte nicht erzeugt werden.'}
+}
+function renderSetup(err){
+  $('#tabs').innerHTML='';
+  $('#main').innerHTML=`<div class="card"><h3>Mieterinnen und Mieter</h3>
+    <p class="hint" style="margin-top:0">Bitte den Einladungslink öffnen, den Sie vom Vermieter bekommen haben, oder ihn hier einfügen.</p>
+    <input id="sInv" placeholder="Einladungslink einfügen" autocapitalize="off" autocomplete="off">
+    <button class="btn" id="sInvOk">Weiter</button></div>
+    <div class="card"><h3>Vermieter</h3>
+    <label>Schlüssel (GitHub-Token mit Zugriff auf nebenkosten-daten)</label>
+    <input id="sTok" type="password" placeholder="github_pat_…" autocapitalize="off">
+    <button class="btn" id="sTokOk">Anmelden</button></div>
+    <div class="err">${esc(err||'')}</div>`;
+  $('#sInvOk').onclick=()=>{const c=parseInvite($('#sInv').value);if(!c)return renderSetup('Der Link ist nicht vollständig.');cfg=c;saveCfg();boot()};
+  $('#sTokOk').onclick=()=>{const t=$('#sTok').value.trim();if(!t)return;cfg={rolle:'vermieter',token:t};saveCfg();boot()};
+}
+function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.removeItem(LS);cfg=null;renderSetup()}}
+
+/* =====================================================================
+   MIETER-ANSICHT
+   ===================================================================== */
+const M={tab:'zaehler',info:null};
+async function startMieter(){
+  const r=await getJSON(cfg.postfach,'info.json');
+  M.info=r.data||{wohnung:cfg.wohnung,name:cfg.name,zaehler:[]};
+  $('#title').textContent=`Nebenkosten · ${M.info.wohnungName||M.info.wohnung||''}`;
+  renderMieter();
+}
+function tabsMieter(){
+  const t=[['zaehler','📷','Zähler'],['nachr','💬','Nachrichten'],['dok','📄','Dokumente'],['ich','⚙︎','Gerät']];
+  $('#tabs').innerHTML=t.map(([k,i,l])=>`<button data-t="${k}" class="${M.tab===k?'on':''}"><b>${i}</b>${l}</button>`).join('');
+  $$('#tabs button').forEach(b=>b.onclick=()=>{M.tab=b.dataset.t;renderMieter()});
+}
+async function renderMieter(){
+  tabsMieter(); const m=$('#main');
+  if(M.tab==='zaehler'){
+    const zs=M.info.zaehler||[];
+    m.innerHTML=`<div class="card"><h3>Zählerstand melden</h3>
+      <p class="hint" style="margin-top:0">Bitte das Foto so aufnehmen, dass <b>Zählernummer und Stand</b> gut lesbar sind. Beim Wärmezähler vorher die Taste drücken, damit die Anzeige leuchtet.</p>
+      ${zs.length?zs.map(z=>`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(z.name)}</b><br><span class="hint">Nr. ${esc(z.nr)}${z.hinweis?' · '+esc(z.hinweis):''}</span><br>
+        <label class="btn sm" style="display:inline-block;color:#fff;width:auto">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" data-nr="${esc(z.nr)}" hidden></label></div>`).join(''):'<p class="hint">Noch keine Zähler hinterlegt.</p>'}
+      <label>Datum der Ablesung</label><input type="date" id="mDat" value="${today()}">
+      </div><div class="card"><h3>Ihre Meldungen</h3><div id="mList" class="hint">Lade …</div></div>`;
+    $$('input[type=file][data-nr]').forEach(inp=>inp.onchange=async()=>{
+      const f=inp.files[0]; if(!f) return;
+      try{
+        setStatus('Lade Foto hoch …');
+        const name=stamp()+'_'+inp.dataset.nr;
+        await putFile(cfg.postfach,'eingang/'+name+'.json',enc(JSON.stringify({zaehler:inp.dataset.nr,datum:$('#mDat').value||today(),von:M.info.name||cfg.name,hochgeladen:new Date().toISOString()})),'Angaben zum Zählerfoto');
+        await putFile(cfg.postfach,'eingang/'+name+'.jpg',await shrink(f),'Zählerfoto '+inp.dataset.nr);
+        setStatus('Danke! Das Foto ist angekommen. Der erkannte Stand erscheint in wenigen Minuten unten.');
+        listMeldungen(); setTimeout(listMeldungen,90000); setTimeout(listMeldungen,240000);
+      }catch(e){setStatus('⚠︎ '+e.message)}
+    });
+    listMeldungen();
+  } else if(M.tab==='nachr'){
+    m.innerHTML=`<div class="card"><h3>Nachrichten</h3><div id="thread" class="hint">Lade …</div>
+      <textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><button class="btn" id="nSend">Senden</button></div>`;
+    renderThread(cfg.postfach,'mieter',M.info.name||cfg.name);
+  } else if(M.tab==='dok'){
+    m.innerHTML=`<div class="card"><h3>Abrechnungen und Dokumente</h3><div id="dl" class="hint">Lade …</div></div>`;
+    const ls=(await listDir(cfg.postfach,'abrechnungen')).filter(x=>x.type==='file').sort((a,b)=>b.name.localeCompare(a.name));
+    $('#dl').innerHTML=ls.length?ls.map(x=>`<p><a href="#" data-p="${esc(x.path)}">📄 ${esc(x.name.replace(/\.html$/,'').replace(/_/g,' '))}</a></p>`).join(''):'Noch keine Dokumente.';
+    $$('#dl a').forEach(a=>a.onclick=async e=>{e.preventDefault();openDoc(cfg.postfach,a.dataset.p)});
+  } else {
+    m.innerHTML=`<div class="card"><h3>Dieses Gerät</h3><p>Angemeldet für <b>${esc(M.info.name||cfg.name||'')}</b>, ${esc(M.info.wohnungName||M.info.wohnung||'')}.</p>
+      <p class="hint">Ihre Fotos und Nachrichten liegen in einem eigenen, privaten Postfach, das nur Sie und der Vermieter sehen.</p>
+      <button class="btn sec" id="lo">Abmelden</button></div>`;
+    $('#lo').onclick=logout;
+  }
+}
+async function openDoc(repo,path){
+  const w=open('','_blank'); try{const t=await (await getRaw(repo,path)).text(); w.document.open();w.document.write(t);w.document.close()}catch(e){w&&w.close();setStatus('⚠︎ '+e.message)}
+}
+async function listMeldungen(){
+  const box=$('#mList'); if(!box) return;
+  const [ein,qu]=await Promise.all([listDir(cfg.postfach,'eingang'),listDir(cfg.postfach,'quittungen')]);
+  const jpg=ein.filter(x=>/\.jpg$/.test(x.name)).sort((a,b)=>b.name.localeCompare(a.name)).slice(0,12);
+  const qset=new Set(qu.map(x=>x.name.replace(/\.json$/,'')));
+  if(!jpg.length){box.textContent='Noch keine Meldungen.';return}
+  box.innerHTML=jpg.map(x=>{const b=x.name.replace(/\.jpg$/,''),nr=b.split('_').pop();const z=(M.info.zaehler||[]).find(z=>z.nr===nr);
+    return `<div style="padding:6px 0;border-bottom:1px solid var(--line)" data-b="${esc(b)}"><b>${esc(z?z.name:nr)}</b> <span class="hint">${b.slice(6,8)}.${b.slice(4,6)}.${b.slice(0,4)}</span><br><span class="q">${qset.has(b)?'…':'<span class="pill vs">wird ausgewertet</span>'}</span></div>`}).join('');
+  for(const el of $$('#mList [data-b]')){const b=el.dataset.b;if(!qset.has(b))continue;
+    getJSON(cfg.postfach,'quittungen/'+b+'.json').then(({data:q})=>{if(!q)return;
+      el.querySelector('.q').innerHTML=q.status==='erkannt'?`<span class="pill ok">erkannt</span> ${esc(q.text||'')}`:`<span class="pill no">bitte prüfen</span> ${esc(q.text||'Foto nicht lesbar – bitte neu aufnehmen.')}`})}
+}
+async function renderThread(repo,ich,name){
+  const box=$('#thread');
+  const ls=(await listDir(repo,'nachrichten')).filter(x=>/\.json$/.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name)).slice(-40);
+  const msgs=await Promise.all(ls.map(x=>getJSON(repo,x.path).then(r=>r.data).catch(()=>null)));
+  box.innerHTML=msgs.filter(Boolean).map(n=>`<div class="msg ${n.von===ich?'ich':'du'}"><small>${esc(n.name||n.von)} · ${new Date(n.ts).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small>${esc(n.text).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="hint">Noch keine Nachrichten.</p>';
+  $('#nSend').onclick=async()=>{const t=$('#nText').value.trim();if(!t)return;
+    try{await putFile(repo,`nachrichten/${stamp()}_${ich}.json`,enc(JSON.stringify({von:ich,name,text:t,ts:new Date().toISOString()})),'Nachricht');$('#nText').value='';renderThread(repo,ich,name)}catch(e){setStatus('⚠︎ '+e.message)}};
+}
+
+/* =====================================================================
+   VERMIETER-ANSICHT
+   ===================================================================== */
+const V={tab:'eingang',abr:null,von:null,bis:null};
+async function startVermieter(){
+  await loadAll();
+  if(!D.stamm.data) throw new Error('stamm.json im Daten-Repo nicht gefunden – Schlüssel prüfen');
+  renderV();
+}
+function tabsV(){
+  const vs=D.abl.data.liste.filter(a=>a.status==='vorschlag').length;
+  const t=[['eingang','📥','Eingang'+(vs?` (${vs})`:'')],['zaehler','🔢','Zähler'],['belege','🧾','Belege'],['abr','📊','Abrechnung'],['mieter','🏠','Haus']];
+  $('#tabs').innerHTML=t.map(([k,i,l])=>`<button data-t="${k}" class="${V.tab===k?'on':''}"><b>${i}</b>${l}</button>`).join('');
+  $$('#tabs button').forEach(b=>b.onclick=()=>{V.tab=b.dataset.t;renderV()});
+}
+function renderV(){tabsV();({eingang:vEingang,zaehler:vZaehler,belege:vBelege,abr:vAbrechnung,mieter:vHaus})[V.tab]()}
+
+/* ---------- Eingang: Vorschläge aus dem Import bestätigen ---------- */
+async function dispatchImport(){
+  const r=await fetch(`https://api.github.com/repos/${OWNER}/${DATEN}/actions/workflows/import.yml/dispatches`,{method:'POST',headers:hdr(),body:JSON.stringify({ref:'main'})});
+  if(!r.ok) throw new Error('Import konnte nicht gestartet werden ('+r.status+') – braucht der Schlüssel „Actions: write“?');
+}
+function vEingang(){
+  const st=D.stamm.data, vs=D.abl.data.liste.filter(a=>a.status==='vorschlag').sort((a,b)=>(b.eingang||'').localeCompare(a.eingang||''));
+  $('#main').innerHTML=`<div class="card"><h3>Neue Zählerstände</h3>
+    ${vs.length?'':'<p class="hint">Nichts zu prüfen.</p>'}
+    ${vs.map(a=>{const z=st.zaehler.find(z=>z.nr===a.zaehler)||{};const ht=z.art==='heizstrom';
+      return `<div class="card" style="background:var(--hl)" data-id="${esc(a.id)}"><b>${esc(z.name||a.zaehler)}</b> <span class="hint">Nr. ${esc(a.zaehler)} · von ${esc(a.von||a.quelle)}</span>
+      ${a.foto?`<img class="foto" data-foto="${esc(a.foto)}">`:''}
+      <div class="row"><div><label>Datum</label><input type="date" class="eD" value="${esc(a.datum)}"></div>
+      ${ht?`<div><label>HT (kWh)</label><input class="eHT" inputmode="decimal" value="${a.ht??''}"></div><div><label>NT (kWh)</label><input class="eNT" inputmode="decimal" value="${a.nt??''}"></div>`
+          :`<div><label>Stand (${esc(z.einheit||'')})</label><input class="eW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):''}"></div>`}</div>
+      ${a.claude?`<p class="hint">Claude: ${esc(a.claude)}</p>`:''}
+      ${(a.pruefung||[]).map(h=>`<p class="warn" style="margin:4px 0">⚠︎ ${esc(h)}</p>`).join('')}
+      <button class="btn sm eOk">Übernehmen</button> <button class="btn sm sec eNo">Verwerfen</button></div>`}).join('')}
+    <button class="btn sec" id="imp">Postfächer jetzt prüfen</button>
+    <p class="hint">Neue Fotos werden sonst automatisch ausgewertet, sobald sie hochgeladen sind.</p></div>
+    ${st.wohnungen.map(w=>`<div class="card"><h3>Nachrichten ${esc(w.name)}</h3><div class="th" data-p="${esc(w.postfach)}">Lade …</div></div>`).join('')}`;
+  $$('img[data-foto]').forEach(i=>fotoInto(i,DATEN,i.dataset.foto));
+  $$('[data-id]').forEach(el=>{const id=el.dataset.id;
+    el.querySelector('.eOk').onclick=async()=>{
+      const p={datum:el.querySelector('.eD').value};
+      if(el.querySelector('.eW')){p.wert=pnum(el.querySelector('.eW').value);if(p.wert==null)return alert('Bitte Stand eintragen')}
+      else{p.ht=pnum(el.querySelector('.eHT').value);p.nt=pnum(el.querySelector('.eNT').value);if(p.ht==null||p.nt==null)return alert('Bitte HT und NT eintragen')}
+      try{await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p,{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');setStatus('Übernommen');renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+    el.querySelector('.eNo').onclick=async()=>{if(!confirm('Diesen Vorschlag verwerfen?'))return;
+      try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Zählerstand verworfen');renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+  });
+  $('#imp').onclick=async()=>{try{await dispatchImport();setStatus('Import läuft – in 1–3 Minuten neu laden.');setTimeout(async()=>{await loadAll();renderV()},120000)}catch(e){setStatus('⚠︎ '+e.message)}};
+  $$('.th').forEach(async box=>{
+    const repo=box.dataset.p;
+    box.innerHTML=`<div id="thread_${repo}"></div><textarea placeholder="Antwort"></textarea><button class="btn sm">Senden</button>`;
+    const ls=(await listDir(repo,'nachrichten')).filter(x=>/\.json$/.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name)).slice(-15);
+    const msgs=(await Promise.all(ls.map(x=>getJSON(repo,x.path).then(r=>r.data).catch(()=>null)))).filter(Boolean);
+    box.firstElementChild.innerHTML=msgs.map(n=>`<div class="msg ${n.von==='vermieter'?'ich':'du'}"><small>${esc(n.name||n.von)} · ${new Date(n.ts).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small>${esc(n.text).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="hint">Keine Nachrichten.</p>';
+    box.querySelector('button').onclick=async()=>{const t=box.querySelector('textarea').value.trim();if(!t)return;
+      try{await putFile(repo,`nachrichten/${stamp()}_vermieter.json`,enc(JSON.stringify({von:'vermieter',name:D.stamm.data.haus.vermieter,text:t,ts:new Date().toISOString()})),'Nachricht');vEingang()}catch(e){setStatus('⚠︎ '+e.message)}};
+  });
+}
+
+/* ---------- Zähler: Verlauf und Stand eintragen ---------- */
+function vZaehler(){
+  const st=D.stamm.data, abl=D.abl.data.liste;
+  $('#main').innerHTML=st.zaehler.map(z=>{
+    const rs=abl.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen').sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,6);
+    const ht=z.art==='heizstrom', abgel=z.eichfrist&&z.eichfrist<today();
+    return `<div class="card" data-nr="${esc(z.nr)}"><h3>${esc(z.name)}</h3><div class="hint">Nr. ${esc(z.nr)} · ${esc(z.modell||'')} ${z.eichfrist?`· Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}</div>
+      ${z.notiz?`<p class="hint">${esc(z.notiz)}</p>`:''}
+      <table><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th></tr>
+      ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill ${a.status==='vorschlag'?'vs':''}">${esc(a.status)}</span>`}${a.foto?' 📷':''}</td></tr>`).join('')}</table>
+      <details><summary>Stand eintragen</summary>
+        <div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
+        ${ht?'<div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div>':`<div><label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal"></div>`}</div>
+        <label>Foto (optional – ohne Stand liest Claude es aus)</label><input type="file" accept="image/*" capture="environment" class="zF">
+        <div class="zHint"></div><button class="btn sm zOk">Speichern</button></details></div>`}).join('');
+  $$('[data-nr]').forEach(el=>{const nr=el.dataset.nr;
+    const inp=el.querySelector('.zW');
+    if(inp) inp.oninput=()=>{const v=pnum(inp.value);if(v==null)return;const p=NK.pruefeStand(D.stamm.data,D.abl.data,nr,el.querySelector('.zD').value,v);
+      el.querySelector('.zHint').innerHTML=p.hinweise.map(h=>`<p class="${p.ok?'hint':'warn'}" style="margin:4px 0">${p.ok?'':'⚠︎ '}${esc(h)}</p>`).join('')};
+    el.querySelector('.zOk').onclick=async()=>{
+      const datum=el.querySelector('.zD').value, f=el.querySelector('.zF').files[0];
+      const e={id:nr+'_'+datum+'_'+Math.random().toString(36).slice(2,5),zaehler:nr,datum,quelle:'vermieter',status:'bestaetigt'};
+      if(inp){e.wert=pnum(inp.value)}else{e.ht=pnum(el.querySelector('.zHT').value);e.nt=pnum(el.querySelector('.zNT').value);if(e.ht==null||e.nt==null)e.ht=e.nt=undefined}
+      const ohneStand=inp?e.wert==null:e.ht==null;
+      try{
+        if(ohneStand){
+          if(!f) return alert('Bitte Stand eintragen oder ein Foto wählen');
+          const name=stamp()+'_'+nr; setStatus('Lade Foto hoch …');
+          await putFile(DATEN,'eingang/'+name+'.json',enc(JSON.stringify({zaehler:nr,datum,von:'Vermieter'})),'Angaben zum Zählerfoto');
+          await putFile(DATEN,'eingang/'+name+'.jpg',await shrink(f),'Zählerfoto '+nr);
+          setStatus('Foto hochgeladen – der Vorschlag erscheint in wenigen Minuten im Eingang.');return;
+        }
+        if(f){setStatus('Lade Foto hoch …');e.foto=`fotos/${datum.slice(0,4)}/${stamp()}_${nr}.jpg`;await putFile(DATEN,e.foto,await shrink(f),'Zählerfoto '+nr)}
+        await saveD('abl',d=>d.liste.push(e),'Zählerstand '+nr);setStatus('Gespeichert');vZaehler();
+      }catch(x){setStatus('⚠︎ '+x.message)}
+    };
+  });
+}
+
+/* ---------- Belege ---------- */
+function vBelege(){
+  const st=D.stamm.data, bel=D.bel.data.liste.slice().sort((a,b)=>(b.von||b.datum).localeCompare(a.von||a.datum));
+  const ka=id=>(st.kostenarten.find(k=>k.id===id)||{name:id}).name;
+  const jahre=[...new Set(bel.map(b=>(b.von||b.datum).slice(0,4)))];
+  $('#main').innerHTML=`<div class="card"><h3>Beleg erfassen</h3>
+    <label>Kostenart</label><select id="bK">${st.kostenarten.map(k=>`<option value="${k.id}">${esc(k.name)}</option>`).join('')}</select>
+    <div id="bWBox"><label>Wohnung (bei eigener Tonne)</label><select id="bW">${st.wohnungen.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}</select></div>
+    <label>Bezeichnung</label><input id="bT" placeholder="z. B. Grundsteuer B 2026">
+    <div class="row"><div><label>Betrag brutto (€)</label><input id="bB" inputmode="decimal"></div><div><label>Rechnungsdatum</label><input type="date" id="bD" value="${today()}"></div></div>
+    <div class="row"><div><label>Leistung von</label><input type="date" id="bV"></div><div><label>bis</label><input type="date" id="bE"></div></div>
+    <label>Notiz</label><input id="bN">
+    <label>Datei (PDF oder Foto, optional)</label><input type="file" id="bF" accept="application/pdf,image/*">
+    <button class="btn" id="bOk">Speichern</button>
+    <p class="hint">Der Betrag wird nach Tagen auf den Abrechnungszeitraum verteilt. Für Heizstrom reichen die Strompreise unter „Haus“, wenn die Zählerstände vorliegen.</p></div>
+    ${jahre.map(j=>`<div class="card"><h3>${j}</h3><table>${bel.filter(b=>(b.von||b.datum).startsWith(j)).map(b=>`<tr data-id="${esc(b.id)}"><td>${esc(b.text)}<br><span class="hint">${esc(ka(b.kostenart))}${b.wohnung?' · '+esc(b.wohnung):''} · ${fd(b.von)}–${fd(b.bis)}</span>${b.notiz?`<br><span class="warn" style="font-size:13px">${esc(b.notiz)}</span>`:''}${b.datei?'<br><a href="#" class="bOpen">📎 Datei</a>':''}</td><td class="n">${eur(b.betrag)}<br><a href="#" class="bDel hint">löschen</a></td></tr>`).join('')}</table></div>`).join('')}`;
+  const syncW=()=>{$('#bWBox').hidden=(st.kostenarten.find(k=>k.id===$('#bK').value)||{}).schluessel!=='direkt'};$('#bK').onchange=syncW;syncW();
+  $('#bD').onchange=()=>{const y=$('#bD').value.slice(0,4);if(!$('#bV').value){$('#bV').value=y+'-01-01';$('#bE').value=y+'-12-31'}};
+  $('#bOk').onclick=async()=>{
+    const b={id:'b'+stamp(),kostenart:$('#bK').value,text:$('#bT').value.trim(),betrag:pnum($('#bB').value),datum:$('#bD').value,von:$('#bV').value||$('#bD').value,bis:$('#bE').value||$('#bV').value||$('#bD').value};
+    if(!b.text||b.betrag==null) return alert('Bitte Bezeichnung und Betrag eintragen');
+    if(b.bis<b.von) return alert('„bis“ liegt vor „von“');
+    if(!$('#bWBox').hidden) b.wohnung=$('#bW').value;
+    if($('#bN').value.trim()) b.notiz=$('#bN').value.trim();
+    try{
+      const f=$('#bF').files[0];
+      if(f){setStatus('Lade Datei hoch …');const img=/^image\//.test(f.type);const bytes=img?await shrink(f,2400):new Uint8Array(await f.arrayBuffer());
+        b.datei=`belege/${b.von.slice(0,4)}/${b.id}.${img?'jpg':(f.name.split('.').pop()||'pdf').toLowerCase()}`;await putFile(DATEN,b.datei,bytes,'Beleg '+b.text)}
+      await saveD('bel',d=>d.liste.push(b),'Beleg '+b.text);setStatus('Beleg gespeichert');vBelege();
+    }catch(e){setStatus('⚠︎ '+e.message)}
+  };
+  $$('tr[data-id]').forEach(tr=>{const id=tr.dataset.id,b=D.bel.data.liste.find(x=>x.id===id);
+    tr.querySelector('.bDel').onclick=async e=>{e.preventDefault();if(!confirm(`„${b.text}“ löschen?`))return;
+      try{await saveD('bel',d=>{d.liste=d.liste.filter(x=>x.id!==id)},'Beleg gelöscht');if(b.datei)await delFile(DATEN,b.datei);vBelege()}catch(x){setStatus('⚠︎ '+x.message)}};
+    const o=tr.querySelector('.bOpen');if(o)o.onclick=async e=>{e.preventDefault();try{open(URL.createObjectURL(await getRaw(DATEN,b.datei)))}catch(x){setStatus('⚠︎ '+x.message)}};
+  });
+}
+
+/* ---------- Abrechnung ---------- */
+function vAbrechnung(){
+  const y=new Date().getFullYear()-1;
+  V.von=V.von||`${y}-01-01`;V.bis=V.bis||`${y}-12-31`;
+  $('#main').innerHTML=`<div class="card"><h3>Abrechnungszeitraum</h3>
+    <div class="row"><div><label>von</label><input type="date" id="aV" value="${V.von}"></div><div><label>bis</label><input type="date" id="aB" value="${V.bis}"></div></div>
+    <button class="btn" id="aGo">Berechnen</button></div><div id="aOut"></div>`;
+  $('#aGo').onclick=()=>{V.von=$('#aV').value;V.bis=$('#aB').value;rechne()};
+  if(V.abr) rechne();
+}
+function rechne(){
+  const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,V.von,V.bis); V.abr=r;
+  const hz=r.kostenarten.find(k=>k.heizung);
+  $('#aOut').innerHTML=`${r.warnungen.length?`<div class="card">${r.warnungen.map(w=>`<p class="warn" style="margin:4px 0">⚠︎ ${esc(w)}</p>`).join('')}</div>`:''}
+    <div class="card"><h3>Gesamtkosten ${fd(r.von)}–${fd(r.bis)}</h3><table>
+    ${r.kostenarten.map(k=>`<tr><td>${esc(k.name)}${k.heizung?`<br><span class="hint">${k.heizung.quelle.art==='zaehler'?`nach Heizstromzähler: ${num(k.heizung.quelle.kwhHT,0)} kWh HT + ${num(k.heizung.quelle.kwhNT,0)} kWh NT`:'anteilig aus Stromrechnungen'} · Warmwasseranteil ${num(k.heizung.anteilWW*100,1)} %</span>`:''}</td><td class="n">${eur(k.betrag)}</td></tr>`).join('')}
+    <tr class="sum"><td>Summe</td><td class="n">${eur(r.gesamt)}</td></tr></table></div>
+    ${r.nutzer.map((n,i)=>`<div class="card"><h3>${esc(n.name)} <span class="hint">· ${esc(n.wohnung)} · ${fd(n.von)}–${fd(n.bis)}</span></h3>
+      <table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(p.name)}<br><span class="hint">${esc(p.schluessel)}</span></td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
+      <tr class="sum"><td>Kosten</td><td class="n">${eur(n.summe)}</td></tr><tr><td>Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
+      <tr class="sum"><td>${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n big" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${eur(Math.abs(n.saldo))}</td></tr></table>
+      ${n.leer?'<p class="hint">Leerstand – trägt der Vermieter.</p>':`<button class="btn sm sec" data-druck="${i}">Druckansicht</button> <button class="btn sm" data-send="${i}">In Postfach stellen</button>`}</div>`).join('')}`;
+  $$('[data-druck]').forEach(b=>b.onclick=()=>{const w=open('','_blank');w.document.write(abrechnungHTML(r,r.nutzer[b.dataset.druck]));w.document.close()});
+  $$('[data-send]').forEach(b=>b.onclick=async()=>{
+    const n=r.nutzer[b.dataset.send], w=D.stamm.data.wohnungen.find(w=>w.id===n.wohnung);
+    if(!confirm(`Abrechnung für ${n.name} in das Postfach ${w.postfach} stellen? Die Mieterin/der Mieter sieht sie dann in der App.`))return;
+    try{const name=`abrechnungen/Abrechnung_${r.von}_bis_${r.bis}_${n.name.replace(/\s+/g,'_')}.html`,html=enc(abrechnungHTML(r,n));
+      const ex=await fetch(capi(w.postfach,name),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
+      await putFile(w.postfach,name,html,'Abrechnung '+r.von+'–'+r.bis,sha);
+      await putFile(DATEN,`abrechnungen/${r.von}_bis_${r.bis}_${n.wohnung}_${n.name.replace(/\s+/g,'_')}.html`,html,'Abrechnung archiviert').catch(()=>{});
+      await putFile(w.postfach,`nachrichten/${stamp()}_vermieter.json`,enc(JSON.stringify({von:'vermieter',name:D.stamm.data.haus.vermieter,text:`Ihre Nebenkostenabrechnung ${fd(r.von)}–${fd(r.bis)} liegt unter „Dokumente“ bereit.`,ts:new Date().toISOString()})),'Nachricht');
+      setStatus('Abrechnung bereitgestellt');}catch(e){setStatus('⚠︎ '+e.message)}
+  });
+}
+function abrechnungHTML(r,n){
+  const st=D.stamm.data,h=st.haus,hz=r.kostenarten.find(k=>k.heizung);
+  const ges=id=>{const p=n.posten.find(p=>p.kostenart===id);return p?p.gesamt:0};
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nebenkostenabrechnung ${esc(n.name)}</title>
+<style>body{font:11pt/1.45 Arial,Helvetica,sans-serif;color:#111;max-width:180mm;margin:12mm auto;padding:0 8px}h1{font-size:15pt;margin:14px 0 4px}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border-bottom:1px solid #ccc;padding:4px;text-align:left;vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}.s td{font-weight:bold;border-top:2px solid #333}.k{color:#555;font-size:9.5pt}.abs{font-size:9pt;color:#555}@media print{.np{display:none}body{margin:0 auto}}</style></head><body>
+<p class="abs">${esc(h.vermieter)} · ${esc(h.vermieter_adresse)}</p>
+<p>${esc(n.name)}<br>${esc(h.name)}<br>${esc(h.ort)}</p>
+<p style="text-align:right">${new Date().toLocaleDateString('de-DE')}</p>
+<h1>Betriebs- und Heizkostenabrechnung</h1>
+<p>Abrechnungszeitraum: <b>${fd(r.von)} bis ${fd(r.bis)}</b> · Ihr Nutzungszeitraum: <b>${fd(n.von)} bis ${fd(n.bis)}</b> (${n.tage} Tage)<br>
+Wohnung: ${esc(n.wohnungName)}, ${num(n.flaeche)} m² Wohnfläche</p>
+<table><tr><th>Kostenart</th><th class="n">Gesamtkosten Haus</th><th>Ihr Anteil nach</th><th class="n">Ihr Betrag</th></tr>
+${n.posten.filter(p=>p.betrag||p.gesamt).map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${eur(p.gesamt)}</td><td class="k">${esc(p.schluessel)}</td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
+<tr class="s"><td colspan="3">Ihre Kosten</td><td class="n">${eur(n.summe)}</td></tr>
+<tr><td colspan="3">abzüglich Ihrer Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
+<tr class="s"><td colspan="3">${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n">${eur(Math.abs(n.saldo))}</td></tr></table>
+${hz?`<h1>Erläuterung Heizung und Warmwasser</h1><p class="k">Das Haus wird mit einer Luft-Wärmepumpe beheizt, die auch das Warmwasser bereitet. Die Stromkosten der Wärmepumpe von ${eur(hz.betrag)} wurden ${hz.heizung.quelle.art==='zaehler'?`nach dem Heizstromzähler ermittelt (${num(hz.heizung.quelle.kwhHT,0)} kWh Hochtarif, ${num(hz.heizung.quelle.kwhNT,0)} kWh Niedertarif, Preise laut Stromrechnung)`:'anteilig nach Tagen aus den Stromrechnungen ermittelt'}.
+${hz.heizung.qwwKWh!=null?`Der Anteil für Warmwasser wurde nach § 9 Abs. 2 HeizkostenV berechnet: 2,5 × ${num(hz.heizung.vww)} m³ × (${hz.heizung.tw} − 10) = ${num(hz.heizung.qwwKWh,0)} kWh gegenüber ${num(hz.heizung.qhKWh,0)} kWh Heizwärme laut Wärmezählern, also ${num(hz.heizung.anteilWW*100,1)} %.`:''}
+Die Kosten werden jeweils zu ${Math.round((st.heizung.grundanteil_heizung??.4)*100)} % nach Wohnfläche und zu ${Math.round((1-(st.heizung.grundanteil_heizung??.4))*100)} % nach dem gemessenen Verbrauch verteilt.</p>`:''}
+<p class="k">Die Belege können Sie nach Absprache einsehen. Einwendungen gegen diese Abrechnung sind innerhalb von zwölf Monaten nach Zugang mitzuteilen. ${n.saldo>0?'Bitte überweisen Sie die Nachzahlung innerhalb von 30 Tagen.':'Das Guthaben wird Ihnen überwiesen bzw. verrechnet.'}</p>
+<p>Mit freundlichen Grüßen<br>${esc(h.vermieter)}</p>
+<p class="np"><button onclick="print()">Drucken / als PDF speichern</button></p></body></html>`;
+}
+
+/* ---------- Haus: Mieter, Vorauszahlungen, Strompreise, Einladungen ---------- */
+function vHaus(){
+  const st=D.stamm.data;
+  $('#main').innerHTML=`${st.wohnungen.map(w=>{const mvs=st.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von));
+    return `<div class="card" data-w="${w.id}"><h3>${esc(w.name)} · ${num(w.flaeche)} m²</h3>
+      ${mvs.map(m=>{const vz=(m.vorauszahlung||[]).slice().sort((a,b)=>a.ab.localeCompare(b.ab)).pop();
+        return `<div style="border-top:1px solid var(--line);padding:6px 0" data-m="${m.id}"><b>${esc(m.name)}</b> <span class="hint">${fd(m.von)}–${m.bis?fd(m.bis):'heute'} · ${m.personen} Pers. · Vorauszahlung ${eur(vz?vz.betrag:0)}/Monat</span>
+        ${m.notiz?`<br><span class="warn" style="font-size:13px">${esc(m.notiz)}</span>`:''}
+        ${m.bis?'':`<details><summary>Vorauszahlung/Personen ändern</summary><div class="row"><div><label>neue Vorauszahlung ab</label><input type="date" class="mAb" value="${today().slice(0,8)}01"></div><div><label>€/Monat</label><input class="mBt" inputmode="decimal"></div><div><label>Personen</label><input class="mP" inputmode="numeric" value="${m.personen}"></div></div><button class="btn sm mOk">Speichern</button></details>`}</div>`}).join('')}
+      <details><summary>Mieterwechsel</summary><div class="row"><div><label>Neue Mieterin / neuer Mieter</label><input class="nN"></div><div><label>Einzug</label><input type="date" class="nV"></div></div>
+      <div class="row"><div><label>Personen</label><input class="nP" inputmode="numeric" value="1"></div><div><label>Vorauszahlung €/Monat</label><input class="nB" inputmode="decimal"></div></div>
+      <p class="hint">Der bisherige Mieter endet am Vortag des Einzugs. Am Übergabetag alle Zähler der Wohnung und den Heizstromzähler ablesen.</p><button class="btn sm nOk">Mieterwechsel speichern</button></details>
+      <details><summary>Einladung und Postfach</summary>
+        <p class="hint">1. Postfach aktualisieren, damit die App die Zähler dieser Wohnung kennt.<br>2. Für das Postfach <b>${esc(w.postfach)}</b> einen Fine-grained Token anlegen (nur dieses Repo, „Contents: Read and write“) und hier einfügen.</p>
+        <button class="btn sm sec iInfo">Postfach aktualisieren</button>
+        <label>Token für ${esc(w.postfach)}</label><input class="iTok" type="password" placeholder="github_pat_…" autocapitalize="off">
+        <button class="btn sm iGo">Einladung erzeugen</button><div class="iOut"></div></details></div>`}).join('')}
+    <div class="card"><h3>Heizstrom-Preise</h3><table><tr><th>ab</th><th class="n">HT ct</th><th class="n">NT ct</th><th class="n">Grundpreis €/Jahr</th></tr>
+      ${(st.strompreise||[]).map(p=>`<tr><td>${fd(p.ab)}</td><td class="n">${num(p.ht_ct)}</td><td class="n">${num(p.nt_ct)}</td><td class="n">${num(p.grundpreis_jahr)}</td></tr>`).join('')}</table>
+      <p class="hint">Nettopreise laut Stromrechnung, MwSt. wird aufgeschlagen.</p>
+      <details><summary>Neuen Preis eintragen</summary><div class="row"><div><label>gültig ab</label><input type="date" id="pAb"></div><div><label>HT ct/kWh netto</label><input id="pHT" inputmode="decimal"></div><div><label>NT ct/kWh netto</label><input id="pNT" inputmode="decimal"></div><div><label>Grundpreis €/Jahr netto</label><input id="pG" inputmode="decimal"></div></div><button class="btn sm" id="pOk">Speichern</button></details></div>
+    <div class="card"><h3>Dieses Gerät</h3><p class="hint">Angemeldet als Vermieter.</p><button class="btn sec" id="lo">Abmelden</button>
+      <details><summary>Stammdaten als JSON bearbeiten</summary><textarea id="js" style="min-height:300px;font:12px monospace">${esc(JSON.stringify(st,null,1))}</textarea><button class="btn sm" id="jsOk">Speichern</button></details></div>`;
+  $('#lo').onclick=logout;
+  $$('[data-m]').forEach(el=>{const id=el.dataset.m,ok=el.querySelector('.mOk');if(!ok)return;ok.onclick=async()=>{
+    const ab=el.querySelector('.mAb').value,bt=pnum(el.querySelector('.mBt').value),p=parseInt(el.querySelector('.mP').value);
+    try{await saveD('stamm',d=>{const m=d.mietverhaeltnisse.find(x=>x.id===id);if(bt!=null&&ab)(m.vorauszahlung=m.vorauszahlung||[]).push({ab,betrag:bt});if(!isNaN(p))m.personen=p;delete m.notiz},'Mietverhältnis geändert');vHaus();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}}});
+  $$('[data-w]').forEach(el=>{const wid=el.dataset.w,w=st.wohnungen.find(x=>x.id===wid);
+    el.querySelector('.nOk').onclick=async()=>{const name=el.querySelector('.nN').value.trim(),von=el.querySelector('.nV').value,bt=pnum(el.querySelector('.nB').value)||0,p=parseInt(el.querySelector('.nP').value)||1;
+      if(!name||!von)return alert('Name und Einzug eintragen');
+      const vortag=NK.ds(NK.dn(von)-1);
+      try{await saveD('stamm',d=>{d.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis&&m.von<von).forEach(m=>m.bis=vortag);d.mietverhaeltnisse.push({id:'m'+stamp(),wohnung:wid,name,von,bis:null,personen:p,vorauszahlung:[{ab:von,betrag:bt}]})},'Mieterwechsel '+wid);vHaus();setStatus('Mieterwechsel gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}};
+    el.querySelector('.iInfo').onclick=async()=>{try{await writeInfo(w);setStatus('Postfach aktualisiert')}catch(e){setStatus('⚠︎ '+e.message)}};
+    el.querySelector('.iGo').onclick=async()=>{const t=el.querySelector('.iTok').value.trim();if(!t)return alert('Bitte Token einfügen');
+      const mv=aktMieter(wid);const link=mkInvite({t,p:w.postfach,n:mv?mv.name:'',w:wid});const out=el.querySelector('.iOut');
+      out.innerHTML=`<div class="qr"></div><p class="hint">Diesen QR-Code mit dem Handy der Mieterin/des Mieters scannen oder den Link schicken. Er enthält den Schlüssel – nur an diese Person geben.</p><input readonly value="${esc(link)}"><button class="btn sm sec cp">Link kopieren</button>`;
+      qrInto(out.querySelector('.qr'),link);out.querySelector('.cp').onclick=()=>navigator.clipboard.writeText(link).then(()=>setStatus('Link kopiert'))};
+  });
+  $('#pOk').onclick=async()=>{const p={ab:$('#pAb').value,ht_ct:pnum($('#pHT').value),nt_ct:pnum($('#pNT').value),grundpreis_jahr:pnum($('#pG').value)||0,mwst:19};
+    if(!p.ab||p.ht_ct==null||p.nt_ct==null)return alert('Datum, HT und NT eintragen');
+    try{await saveD('stamm',d=>{(d.strompreise=d.strompreise||[]).push(p)},'Strompreis ab '+p.ab);vHaus()}catch(e){setStatus('⚠︎ '+e.message)}};
+  $('#jsOk').onclick=async()=>{let j;try{j=JSON.parse($('#js').value)}catch(e){return alert('JSON fehlerhaft: '+e.message)}
+    try{await saveD('stamm',d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,j)},'Stammdaten bearbeitet');vHaus();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}};
+}
+function aktMieter(wid){const t=today();return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&m.von<=t&&(!m.bis||m.bis>=t)).pop()||D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis).pop()}
+async function writeInfo(w){
+  const st=D.stamm.data,mv=aktMieter(w.id);
+  const info={wohnung:w.id,wohnungName:w.name,name:mv?mv.name:'',haus:st.haus.name+', '+st.haus.ort,vermieter:st.haus.vermieter,
+    zaehler:st.zaehler.filter(z=>z.wohnung===w.id).map(z=>({nr:z.nr,name:z.name,einheit:z.einheit,hinweis:z.art==='waerme'?'vorher Taste drücken':''})),
+    aktualisiert:new Date().toISOString()};
+  const ex=await fetch(capi(w.postfach,'info.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
+  await putFile(w.postfach,'info.json',enc(JSON.stringify(info,null,1)),'Postfach-Info',sha);
+}
+
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+function renderIosInstall(link,name){
+  $('#tabs').innerHTML='';
+  $('#main').innerHTML=`<div class="card"><h3>Willkommen${name?', '+esc(name):''}!</h3>
+    <p>Damit die App auf dem iPhone wie eine normale App läuft:</p>
+    <ol style="line-height:1.6;padding-left:22px"><li><b>Einladungslink kopieren</b> (Knopf unten).</li>
+    <li>In Safari unten auf <b>Teilen</b> tippen → <b>„Zum Home-Bildschirm“</b>.</li>
+    <li>Die App <b>Nebenkosten</b> auf dem Home-Bildschirm öffnen und den Link einfügen.</li></ol>
+    <button class="btn" id="iosCp">Einladungslink kopieren</button> <button class="btn sec" id="iosGo">Erst einmal hier im Browser nutzen</button>
+    <p class="hint">Der Link enthält Ihren persönlichen Zugang – bitte nicht weitergeben.</p></div>`;
+  $('#iosCp').onclick=async()=>{try{await navigator.clipboard.writeText(link);setStatus('Link kopiert – jetzt „Zum Home-Bildschirm“')}catch{prompt('Bitte kopieren:',link)}};
+  $('#iosGo').onclick=boot;
+}
+
+/* =====================================================================
+   Start
+   ===================================================================== */
+addEventListener('unhandledrejection',e=>setStatus('⚠︎ '+(e.reason&&e.reason.message||e.reason)));
+async function boot(){
+  try{
+    if(cfg.rolle==='mieter') await startMieter(); else await startVermieter();
+  }catch(e){
+    const m=String(e.message||e);
+    renderSetup(/401|403/.test(m)?'Der Schlüssel ist ungültig oder abgelaufen. Bitte neu anmelden.':m);
+  }
+}
+(async()=>{
+  const c=parseInvite(location.hash);
+  if(c){const link=location.href;history.replaceState(null,'',location.pathname);cfg=c;saveCfg();
+    if(IOS&&!STANDALONE) return renderIosInstall(link,c.name)}
+  if(!cfg) return renderSetup();
+  boot();
+})();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

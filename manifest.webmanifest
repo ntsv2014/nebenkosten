@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Nebenkosten Goethestraße",
+  "short_name": "Nebenkosten",
+  "description": "Zählerstände, Belege und Nebenkostenabrechnung Goethestraße 6, Neukirchen",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f4f2",
+  "theme_color": "#14532d",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
