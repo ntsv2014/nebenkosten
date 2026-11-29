@@ -268,7 +268,7 @@ async function renderMieter(){
   } else {
     m.innerHTML=`<div class="card"><h3>Dieses Gerät</h3><p>Angemeldet für <b>${esc(M.info.name||cfg.name||'')}</b>, ${esc(M.info.wohnungName||M.info.wohnung||'')}.</p>
       <p class="hint">Ihre Fotos und Nachrichten liegen in einem eigenen, privaten Postfach, das nur Sie und der Vermieter sehen.</p>
-      <button class="btn sec" id="lo">Abmelden</button> <button class="btn sec" id="vqr">Schlüssel auf anderes Gerät übertragen</button><div id="vqrOut"></div></div>`;
+      <button class="btn sec" id="lo">Abmelden</button></div>`;
     $('#lo').onclick=logout;
   }
 }
@@ -586,25 +586,28 @@ Die Kosten werden jeweils zu ${Math.round((st.heizung.grundanteil_heizung??.4)*1
 /* ---------- Haus: Mieter, Vorauszahlungen, Strompreise, Einladungen ---------- */
 function vHaus(){
   const st=D.stamm.data;
+  const mvZeile=(m,akt)=>{const vz=(m.vorauszahlung||[]).slice().sort((a,b)=>a.ab.localeCompare(b.ab)).pop();
+    return `<div style="padding:4px 0" data-m="${m.id}"><b>${esc(m.name)}</b> <span class="hint">${m.von>today()?'ab '+fd(m.von):fd(m.von)+'–'+(m.bis?fd(m.bis):'heute')} · ${m.personen} Pers. · Vorauszahlung ${eur(vz?vz.betrag:0)}/Monat</span>
+      ${m.notiz?`<br><span class="warn" style="font-size:13px">${esc(m.notiz)}</span>`:''}
+      ${akt?`<details><summary>Vorauszahlung/Personen ändern</summary><div class="row"><div><label>neue Vorauszahlung ab</label><input type="date" class="mAb" value="${(m.von>today()?m.von:today().slice(0,8)+'01')}"></div><div><label>€/Monat</label><input class="mBt" inputmode="decimal"></div><div><label>Personen</label><input class="mP" inputmode="numeric" value="${m.personen}"></div></div><button class="btn sm mOk">Speichern</button></details>`:''}</div>`};
   $('#main').innerHTML=`${st.wohnungen.map(w=>{const mvs=st.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von));
+    const akt=mvs[0],frueher=mvs.slice(1),geplant=akt&&akt.von>today();
     return `<div class="card" data-w="${w.id}"><h3>${esc(wName(w))} · ${num(w.flaeche)} m²</h3>
-      ${mvs.map(m=>{const vz=(m.vorauszahlung||[]).slice().sort((a,b)=>a.ab.localeCompare(b.ab)).pop();
-        return `<div style="border-top:1px solid var(--line);padding:6px 0" data-m="${m.id}"><b>${esc(m.name)}</b> <span class="hint">${fd(m.von)}–${m.bis?fd(m.bis):'heute'} · ${m.personen} Pers. · Vorauszahlung ${eur(vz?vz.betrag:0)}/Monat</span>
-        ${m.notiz?`<br><span class="warn" style="font-size:13px">${esc(m.notiz)}</span>`:''}
-        ${m.bis?'':`<details><summary>Vorauszahlung/Personen ändern</summary><div class="row"><div><label>neue Vorauszahlung ab</label><input type="date" class="mAb" value="${today().slice(0,8)}01"></div><div><label>€/Monat</label><input class="mBt" inputmode="decimal"></div><div><label>Personen</label><input class="mP" inputmode="numeric" value="${m.personen}"></div></div><button class="btn sm mOk">Speichern</button></details>`}</div>`}).join('')}
-      <details><summary>Mieterwechsel</summary><div class="row"><div><label>Neue Mieterin / neuer Mieter</label><input class="nN"></div><div><label>Einzug</label><input type="date" class="nV"></div></div>
-      <div class="row"><div><label>Personen</label><input class="nP" inputmode="numeric" value="1"></div><div><label>Vorauszahlung €/Monat</label><input class="nB" inputmode="decimal"></div></div>
-      <p class="hint">Der bisherige Mieter endet am Vortag des Einzugs. Am Übergabetag alle Zähler der Wohnung und den Heizstromzähler ablesen.</p><button class="btn sm nOk">Mieterwechsel speichern</button></details>
-      <details><summary>Einladung und Postfach</summary>
-        <p class="hint">1. Postfach aktualisieren, damit die App die Zähler dieser Wohnung kennt.<br>2. Für das Postfach <b>${esc(w.postfach)}</b> einen Fine-grained Token anlegen (nur dieses Repo, „Contents: Read and write“) und hier einfügen.</p>
+      ${akt?mvZeile(akt,!akt.bis):'<p class="hint">Kein Mietverhältnis eingetragen.</p>'}
+      ${akt&&!akt.bis?`<details><summary>App-Zugang für ${esc(akt.name)}</summary>
+        <p class="hint">1. „Postfach aktualisieren“, damit die App die Zähler dieser Wohnung kennt.<br>2. Für das Postfach <b>${esc(w.postfach)}</b> einen Fine-grained Token anlegen (nur dieses Repo, „Contents: Read and write“) und hier einfügen.</p>
         <button class="btn sm sec iInfo">Postfach aktualisieren</button>
         <label>Token für ${esc(w.postfach)}</label><input class="iTok" type="password" placeholder="github_pat_…" autocapitalize="off">
-        <button class="btn sm iGo">Einladung erzeugen</button><div class="iOut"></div></details></div>`}).join('')}
+        <button class="btn sm iGo">Einladung erzeugen</button><div class="iOut"></div></details>`:''}
+      ${frueher.length?`<details><summary>Frühere Mieter (${frueher.length})</summary>${frueher.map(m=>mvZeile(m,false)).join('')}</details>`:''}
+      ${geplant?`<p class="hint" style="margin:6px 0 0">Mieterwechsel zum ${fd(akt.von)} ist eingetragen.</p>`:`<details><summary>Auszug / Mieterwechsel eintragen</summary><div class="row"><div><label>Neue Mieterin / neuer Mieter</label><input class="nN"></div><div><label>Einzug</label><input type="date" class="nV"></div></div>
+      <div class="row"><div><label>Personen</label><input class="nP" inputmode="numeric" value="1"></div><div><label>Vorauszahlung €/Monat</label><input class="nB" inputmode="decimal"></div></div>
+      <p class="hint">${akt?esc(akt.name)+' endet am Vortag des Einzugs. ':''}Am Übergabetag den Ablese-Rundgang machen (Reiter Zähler).</p><button class="btn sm nOk">Mieterwechsel speichern</button></details>`}</div>`}).join('')}
     <div class="card"><h3>Heizstrom-Preise</h3><table><tr><th>ab</th><th class="n">HT ct</th><th class="n">NT ct</th><th class="n">Grundpreis €/Jahr</th></tr>
       ${(st.strompreise||[]).map(p=>`<tr><td>${fd(p.ab)}</td><td class="n">${num(p.ht_ct)}</td><td class="n">${num(p.nt_ct)}</td><td class="n">${num(p.grundpreis_jahr)}</td></tr>`).join('')}</table>
       <p class="hint">Nettopreise laut Stromrechnung, MwSt. wird aufgeschlagen.</p>
       <details><summary>Neuen Preis eintragen</summary><div class="row"><div><label>gültig ab</label><input type="date" id="pAb"></div><div><label>HT ct/kWh netto</label><input id="pHT" inputmode="decimal"></div><div><label>NT ct/kWh netto</label><input id="pNT" inputmode="decimal"></div><div><label>Grundpreis €/Jahr netto</label><input id="pG" inputmode="decimal"></div></div><button class="btn sm" id="pOk">Speichern</button></details></div>
-    <div class="card"><h3>Dieses Gerät</h3><p class="hint">Angemeldet als Vermieter.</p><button class="btn sec" id="lo">Abmelden</button>
+    <div class="card"><h3>Dieses Gerät</h3><p class="hint">Angemeldet als Vermieter.</p><button class="btn sec" id="lo">Abmelden</button> <button class="btn sec" id="vqr">Schlüssel auf anderes Gerät übertragen</button><div id="vqrOut"></div>
       <details><summary>Stammdaten als JSON bearbeiten</summary><textarea id="js" style="min-height:300px;font:12px monospace">${esc(JSON.stringify(st,null,1))}</textarea><button class="btn sm" id="jsOk">Speichern</button></details></div>`;
   $('#lo').onclick=logout;
   $('#vqr').onclick=()=>{const link=location.origin+location.pathname+'#vschluessel='+btoa(cfg.token);const o=$('#vqrOut');
@@ -614,12 +617,12 @@ function vHaus(){
     const ab=el.querySelector('.mAb').value,bt=pnum(el.querySelector('.mBt').value),p=parseInt(el.querySelector('.mP').value);
     try{await saveD('stamm',d=>{const m=d.mietverhaeltnisse.find(x=>x.id===id);if(bt!=null&&ab)(m.vorauszahlung=m.vorauszahlung||[]).push({ab,betrag:bt});if(!isNaN(p))m.personen=p;delete m.notiz},'Mietverhältnis geändert');vHaus();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}}});
   $$('[data-w]').forEach(el=>{const wid=el.dataset.w,w=st.wohnungen.find(x=>x.id===wid);
-    el.querySelector('.nOk').onclick=async()=>{const name=el.querySelector('.nN').value.trim(),von=el.querySelector('.nV').value,bt=pnum(el.querySelector('.nB').value)||0,p=parseInt(el.querySelector('.nP').value)||1;
+    if(el.querySelector('.nOk'))el.querySelector('.nOk').onclick=async()=>{const name=el.querySelector('.nN').value.trim(),von=el.querySelector('.nV').value,bt=pnum(el.querySelector('.nB').value)||0,p=parseInt(el.querySelector('.nP').value)||1;
       if(!name||!von)return alert('Name und Einzug eintragen');
       const vortag=NK.ds(NK.dn(von)-1);
       try{await saveD('stamm',d=>{d.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis&&m.von<von).forEach(m=>m.bis=vortag);d.mietverhaeltnisse.push({id:'m'+stamp(),wohnung:wid,name,von,bis:null,personen:p,vorauszahlung:[{ab:von,betrag:bt}]})},'Mieterwechsel '+wid);vHaus();setStatus('Mieterwechsel gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}};
-    el.querySelector('.iInfo').onclick=async()=>{try{await writeInfo(w);setStatus('Postfach aktualisiert')}catch(e){setStatus('⚠︎ '+e.message)}};
-    el.querySelector('.iGo').onclick=async()=>{const t=el.querySelector('.iTok').value.trim();if(!t)return alert('Bitte Token einfügen');
+    if(el.querySelector('.iInfo'))el.querySelector('.iInfo').onclick=async()=>{try{await writeInfo(w);setStatus('Postfach aktualisiert')}catch(e){setStatus('⚠︎ '+e.message)}};
+    if(el.querySelector('.iGo'))el.querySelector('.iGo').onclick=async()=>{const t=el.querySelector('.iTok').value.trim();if(!t)return alert('Bitte Token einfügen');
       const mv=aktMieter(wid);const link=mkInvite({t,p:w.postfach,n:mv?mv.name:'',w:wid});const out=el.querySelector('.iOut');
       out.innerHTML=`<div class="qr"></div><p class="hint">Den Link per WhatsApp oder E-Mail schicken – die Mieterin/der Mieter tippt ihn an und ist drin. Vor Ort geht es auch per QR-Code. Der Link enthält den persönlichen Zugang – nur an diese Person geben.</p><input readonly value="${esc(link)}"><button class="btn sm cp2">📤 Per WhatsApp / E-Mail senden</button> <button class="btn sm sec cp">Link kopieren</button>`;
       out.querySelector('.cp2').onclick=async()=>{const txt=`Hallo${mv?' '+mv.name.split(' ')[0]:''}, hier ist der Zugang zur Nebenkosten-App für die Goethestraße 6. Einfach den Link antippen – dann können Sie Zählerstände fotografieren, mir schreiben und Ihre Abrechnung abrufen. Bitte den Link nicht weitergeben.\n\n${link}`;
