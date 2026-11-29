@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#14532d"/>
+  <!-- Himmel/Abend -->
+  <rect y="330" width="512" height="182" fill="#1f6b3a"/>
+  <!-- Straße in Perspektive -->
+  <polygon points="200,330 312,330 512,512 0,512" fill="#4b5563"/>
+  <polygon points="252,345 260,345 266,380 246,380" fill="#facc15"/>
+  <polygon points="244,400 268,400 276,450 236,450" fill="#facc15"/>
+  <polygon points="232,475 280,475 286,512 226,512" fill="#facc15"/>
+  <!-- Haus links -->
+  <rect x="40" y="370" width="120" height="90" fill="#f4f4f2"/>
+  <polygon points="28,374 100,318 172,374" fill="#b91c1c"/>
+  <rect x="62" y="392" width="26" height="24" fill="#14532d"/>
+  <rect x="112" y="392" width="26" height="24" fill="#14532d"/>
+  <rect x="88" y="424" width="24" height="36" fill="#7c2d12"/>
+  <!-- Medaillon -->
+  <circle cx="256" cy="180" r="148" fill="#f5ecd7" stroke="#d4af37" stroke-width="10"/>
+  <defs><clipPath id="c"><circle cx="256" cy="180" r="143"/></clipPath></defs>
+  <g clip-path="url(#c)" fill="#1f2937">
+  <!-- Kopf: Profil nach rechts, hohe Stirn, gerade Nase -->
+  <path d="
+    M 186 120
+    C 196 82, 240 60, 282 66
+    C 306 70, 322 84, 328 104
+    C 331 116, 332 126, 336 136
+    C 340 146, 346 156, 352 166
+    C 358 176, 362 182, 358 186
+    C 354 189, 347 189, 342 190
+    C 344 195, 344 199, 340 202
+    C 343 206, 343 210, 339 213
+    C 341 219, 340 226, 334 230
+    C 326 236, 314 238, 304 238
+    C 300 250, 300 262, 306 276
+    L 214 296
+    C 214 280, 210 264, 202 252
+    C 186 246, 174 232, 172 214
+    C 160 206, 154 190, 160 172
+    C 166 156, 176 140, 186 120 Z"/>
+  <!-- Zopf -->
+  <path d="M 166 196 C 150 208, 144 228, 150 248 C 154 258, 162 260, 168 254 C 162 238, 168 220, 180 206 Z"/>
+  <!-- Rock mit hohem Kragen -->
+  <path d="M 150 340 C 160 300, 190 280, 214 276 C 240 290, 280 290, 306 270 C 340 280, 360 310, 370 340 Z"/>
+  </g>
+  <!-- Halstuch -->
+  <path fill="#f5ecd7" d="M 300 268 C 292 280, 294 292, 304 300 C 284 306, 258 302, 240 292 C 256 290, 276 282, 300 268 Z" clip-path="url(#c)"/>
+</svg>
