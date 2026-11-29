@@ -47,6 +47,36 @@ details summary{cursor:pointer;color:var(--acc);font-size:14px;margin-top:6px}
 .qr{text-align:center}
 .rg h3:empty{display:none}
 #rgIn .rg{border:0;padding:0;margin:0}
+
+/* einheitliche Abstände */
+.card>*:first-child{margin-top:0}.card>*:last-child{margin-bottom:0}
+.kopf{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:8px}.kopf h3{margin:0;flex:1}
+.ico{border:0;background:var(--btn2);color:var(--fg);width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:0 0 auto}
+.ico.dreht{animation:dreh 1s linear infinite}@keyframes dreh{to{transform:rotate(360deg)}}
+.item{background:var(--hl);border-radius:10px;padding:10px;margin-top:8px}.item:first-of-type{margin-top:0}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.knoepfe .btn{margin:0}
+.leer{margin:0}.warn{margin:4px 0}
+header{display:flex;flex-direction:column;justify-content:center;min-height:calc(52px + env(safe-area-inset-top))}
+#status:empty{display:none}#status{min-height:0;margin-top:2px}
+
+/* Belege: Jahres-Schubladen im Stil der Spieltag-Karten, Kacheln wie in der Einkaufsliste */
+details.jahr{background:var(--card);border:2px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+details.jahr>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer}
+details.jahr>summary::-webkit-details-marker{display:none}
+details.jahr.akt{border-color:var(--hdr)}details.jahr.akt>summary{background:var(--hdr);color:#fff}details.jahr.akt .js{color:#d1fae5}
+.jk{flex:1}.jt{font-size:22px;font-weight:800;line-height:1.1}.js{font-size:13px;color:var(--mute)}
+.badge{border:2px solid currentColor;border-radius:10px;text-align:center;padding:2px 10px;min-width:64px}.badge small{display:block;font-size:10px;letter-spacing:.06em;opacity:.8}.badge b{font-size:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding:12px}
+.tile{position:relative;hyphens:manual;overflow-wrap:anywhere;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 6px 8px;text-align:center;font:inherit;font-size:13px;font-weight:600;color:var(--fg);min-height:110px;cursor:pointer}
+.tile .e{display:block;font-size:30px;line-height:1.2;margin-bottom:2px}.tile .bt{display:block;font-weight:700;margin-top:2px}.tile .sx{display:block;font-size:11px;font-weight:500;margin-top:2px}
+.st-ok,.st-zaehler{border-color:#16a34a}.st-ok .sx,.st-zaehler .sx{color:#16a34a}
+.st-abw{border-color:#d97706}.st-abw .sx{color:#d97706}
+.st-teil,.st-fehlt{border-color:#dc2626;border-style:dashed}.st-teil .sx,.st-fehlt .sx{color:#dc2626}
+.st-offen,.st-opt{border-style:dashed}.st-offen .sx,.st-opt .sx{color:var(--mute)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid;margin:0 4px 0 8px;vertical-align:-1px}.lg.ok{border-color:#16a34a;margin-left:0}.lg.abw{border-color:#d97706}.lg.fehlt{border-color:#dc2626;border-style:dashed}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+.sheet .item{background:var(--card)}
 </style>
 </head>
 <body>
@@ -320,24 +350,22 @@ async function dispatchImport(){
 }
 function vEingang(){
   const st=D.stamm.data, vs=D.abl.data.liste.filter(a=>a.status==='vorschlag').sort((a,b)=>(b.eingang||'').localeCompare(a.eingang||''));
-  $('#main').innerHTML=`<div class="card"><h3>Neue Zählerstände</h3>
-    ${vs.length?'':'<p class="hint">Nichts zu prüfen.</p>'}
+  const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag');
+  $('#main').innerHTML=`<div class="card"><div class="kopf"><h3>Neue Zählerstände</h3><button class="ico" id="imp" title="Aktualisieren">⟳</button></div>
+    ${vs.length?'':'<p class="hint leer">Nichts zu prüfen.</p>'}
     ${vs.map(a=>{const z=st.zaehler.find(z=>z.nr===a.zaehler)||{};const ht=z.art==='heizstrom';
-      return `<div class="card" style="background:var(--hl)" data-id="${esc(a.id)}"><b>${esc(z.name||a.zaehler)}</b> <span class="hint">Nr. ${esc(a.zaehler)} · von ${esc(a.von||a.quelle)}</span>
+      return `<div class="item" data-id="${esc(a.id)}"><b>${esc(z.name||a.zaehler)}</b> <span class="hint">Nr. ${esc(a.zaehler)} · von ${esc(a.von||a.quelle)}</span>
       ${a.foto?`<img class="foto" data-foto="${esc(a.foto)}">`:''}${a.foto2?`<img class="foto" data-foto="${esc(a.foto2)}">`:''}
       <div class="row"><div><label>Datum</label><input type="date" class="eD" value="${esc(a.datum)}"></div>
       ${ht?`<div><label>HT (kWh)</label><input class="eHT" inputmode="decimal" value="${a.ht??''}"></div><div><label>NT (kWh)</label><input class="eNT" inputmode="decimal" value="${a.nt??''}"></div>`
           :`<div><label>Stand (${esc(z.einheit||'')})</label><input class="eW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):''}"></div>`}</div>
       ${a.claude?`<p class="hint">Claude: ${esc(a.claude)}</p>`:''}
-      ${(a.pruefung||[]).map(h=>`<p class="warn" style="margin:4px 0">⚠︎ ${esc(h)}</p>`).join('')}
-      <button class="btn sm eOk">Übernehmen</button> <button class="btn sm sec eNo">Verwerfen</button></div>`}).join('')}
-    </div><div class="card"><h3>Neue Belege</h3>${(()=>{const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag');
-      return bv.length?bv.map(b=>`<div class="card bv" style="background:var(--hl)" data-bid="${esc(b.id)}"><b>${esc(b.dateiname||b.text)}</b> ${b.datei?'· <a href="#" class="bvOpen">📎 öffnen</a>':''}
+      ${(a.pruefung||[]).map(h=>`<p class="warn">⚠︎ ${esc(h)}</p>`).join('')}
+      <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}</div>
+    ${bv.length?`<div class="card"><div class="kopf"><h3>Neue Belege</h3></div>${bv.map(b=>`<div class="item bv" data-bid="${esc(b.id)}"><b>${esc(b.dateiname||b.text)}</b> ${b.datei?'· <a href="#" class="bvOpen">📎 öffnen</a>':''}
         ${b.claude?`<p class="hint">Claude: ${esc(b.claude)}</p>`:''}${belegFelder(b)}
-        <button class="btn sm bvOk">Übernehmen</button> <button class="btn sm sec bvNo">Verwerfen</button></div>`).join(''):'<p class="hint">Nichts zu prüfen.</p>'})()}
-    <button class="btn sec" id="imp">Postfächer jetzt prüfen</button>
-    <p class="hint">Neue Fotos werden sonst automatisch ausgewertet, sobald sie hochgeladen sind.</p></div>
-    ${st.wohnungen.map(w=>`<div class="card"><h3>Nachrichten ${esc(wName(w))}</h3><div class="th" data-p="${esc(w.postfach)}">Lade …</div></div>`).join('')}`;
+        <div class="knoepfe"><button class="btn sm bvOk">Übernehmen</button><button class="btn sm sec bvNo">Verwerfen</button></div></div>`).join('')}</div>`:''}
+    ${st.wohnungen.map(w=>`<div class="card"><div class="kopf"><h3>Nachrichten ${esc(wName(w))}</h3></div><div class="th" data-p="${esc(w.postfach)}"><p class="hint leer">Lade …</p></div></div>`).join('')}`;
   $$('img[data-foto]').forEach(i=>fotoInto(i,DATEN,i.dataset.foto));
   $$('[data-id]').forEach(el=>{const id=el.dataset.id;
     el.querySelector('.eOk').onclick=async()=>{
@@ -355,13 +383,16 @@ function vEingang(){
     el.querySelector('.bvNo').onclick=async()=>{if(!confirm('Diesen Vorschlag verwerfen?'))return;
       try{await saveD('bel',d=>{d.liste=d.liste.filter(y=>y.id!==id)},'Beleg-Vorschlag verworfen');if(b0.datei&&!D.bel.data.liste.some(x=>x.datei===b0.datei))await delFile(DATEN,b0.datei);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
   });
-  $('#imp').onclick=async()=>{try{await dispatchImport();setStatus('Import läuft – in 1–3 Minuten neu laden.');setTimeout(async()=>{await loadAll();renderV()},120000)}catch(e){setStatus('⚠︎ '+e.message)}};
+  $('#imp').onclick=async()=>{const b=$('#imp');b.classList.add('dreht');
+    dispatchImport().catch(()=>{});            // Postfächer prüfen lassen (falls erlaubt)
+    try{await loadAll();renderV()}catch(e){setStatus('⚠︎ '+e.message);b.classList.remove('dreht')}
+    setTimeout(async()=>{try{await loadAll();if(V.tab==='eingang')renderV()}catch{}},90000)};
   $$('.th').forEach(async box=>{
     const repo=box.dataset.p;
-    box.innerHTML=`<div id="thread_${repo}"></div><textarea placeholder="Antwort"></textarea><button class="btn sm">Senden</button>`;
+    box.innerHTML=`<div id="thread_${repo}"></div><textarea placeholder="Antwort"></textarea><div class="knoepfe"><button class="btn sm">Senden</button></div>`;
     const ls=(await listDir(repo,'nachrichten')).filter(x=>/\.json$/.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name)).slice(-15);
     const msgs=(await Promise.all(ls.map(x=>getJSON(repo,x.path).then(r=>r.data).catch(()=>null)))).filter(Boolean);
-    box.firstElementChild.innerHTML=msgs.map(n=>`<div class="msg ${n.von==='vermieter'?'ich':'du'}"><small>${esc(n.name||n.von)} · ${new Date(n.ts).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small>${esc(n.text).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="hint">Keine Nachrichten.</p>';
+    box.firstElementChild.innerHTML=msgs.map(n=>`<div class="msg ${n.von==='vermieter'?'ich':'du'}"><small>${esc(n.name||n.von)} · ${new Date(n.ts).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})}</small>${esc(n.text).replace(/\n/g,'<br>')}</div>`).join('')||'<p class="hint leer">Keine Nachrichten.</p>';
     box.querySelector('button').onclick=async()=>{const t=box.querySelector('textarea').value.trim();if(!t)return;
       try{await putFile(repo,`nachrichten/${stamp()}_vermieter.json`,enc(JSON.stringify({von:'vermieter',name:D.stamm.data.haus.vermieter,text:t,ts:new Date().toISOString()})),'Nachricht');vEingang()}catch(e){setStatus('⚠︎ '+e.message)}};
   });
@@ -419,77 +450,98 @@ function vZaehler(){
   });
 }
 
-/* ---------- Belege ---------- */
+/* ---------- Belege: je Kalenderjahr eine Schublade mit Kategorie-Kacheln ---------- */
+const KAT=[
+  {id:'grundsteuer',e:'🏛️',name:'Grundsteuer',arten:['grundsteuer']},
+  {id:'muell',e:'🗑️',name:'Müll',arten:['muell'],jeWohnung:true},
+  {id:'wasser',e:'💧',name:'Wasser',arten:['wasser','regenwasser']},
+  {id:'heizstrom',e:'⚡',name:'Heizstrom',arten:['heizung']},
+  {id:'versicherung',e:'🏠',name:'Gebäude­versicherung',arten:['versicherung']},
+  {id:'verwaltung',e:'📋',name:'Verwaltung',arten:['ista'],optional:true,info:'nicht umlagefähig'}];
 const kaName=id=>(D.stamm.data.kostenarten.find(k=>k.id===id)||{name:id}).name;
-/* Welche Belege für ein Kalenderjahr erwartet werden */
-function erwartet(){
-  const st=D.stamm.data,out=[];
-  for(const k of st.kostenarten){if(k.schluessel==='keine')continue;
-    if(k.schluessel==='direkt') for(const w of st.wohnungen) out.push({k,w:w.id,label:`${k.name.replace(/\s*\(.*\)/,'')} – ${w.id}`});
-    else out.push({k,label:k.name});}
-  return out;
-}
-/* Deckung eines Jahres durch Belege (Tage) */
-function deckung(k,w,jahr){
-  const a=NK.dn(jahr+'-01-01'),e=NK.dn(jahr+'-12-31'),tage=new Set();
-  const bs=D.bel.data.liste.filter(b=>b.status!=='vorschlag'&&b.kostenart===k.id&&(!w||b.wohnung===w)).filter(b=>{
-    const x=NK.dn(b.von||b.datum),y=NK.dn(b.bis||b.datum);if(y<a||x>e)return false;for(let t=Math.max(a,x);t<=Math.min(e,y);t++)tage.add(t);return true});
-  return {tage:tage.size,soll:e-a+1,bs};
+const jahrGrenzen=j=>[NK.dn(j+'-01-01'),NK.dn(j+'-12-31')];
+function belegeVon(kat,j){const [a,e]=jahrGrenzen(j);
+  return D.bel.data.liste.filter(b=>b.status!=='vorschlag'&&kat.arten.includes(b.kostenart)&&NK.dn(b.bis||b.datum)>=a&&NK.dn(b.von||b.datum)<=e)
+    .sort((x,y)=>(x.von||'').localeCompare(y.von||''));}
+/* Status einer Kachel: ok = deckungsgleich mit dem Kalenderjahr, abw = abweichender Zeitraum / anteilig, teil = Lücken, fehlt, offen (laufendes Jahr) */
+function katStatus(kat,j){
+  const [a,e]=jahrGrenzen(j),bs=belegeVon(kat,j),laufend=j>=today().slice(0,4);
+  const teile=[];for(const art of kat.arten){if(art==='regenwasser'||!kat.jeWohnung)teile.push({art});else for(const w of D.stamm.data.wohnungen)teile.push({art,w:w.id})}
+  let alleDa=true,deckungsgleich=true,teilweise=false;
+  for(const t of teile){const tb=bs.filter(b=>b.kostenart===t.art&&(!t.w||b.wohnung===t.w));const tage=new Set();
+    for(const b of tb){for(let x=Math.max(a,NK.dn(b.von||b.datum));x<=Math.min(e,NK.dn(b.bis||b.datum));x++)tage.add(x);if(b.von!==j+'-01-01'||b.bis!==j+'-12-31')deckungsgleich=false}
+    if(tage.size<e-a+1){alleDa=false;if(tage.size)teilweise=true}}
+  const summe=bs.reduce((x,b)=>{const v=NK.dn(b.von||b.datum),bi=NK.dn(b.bis||b.datum);return x+b.betrag*Math.max(0,Math.min(e,bi)-Math.max(a,v)+1)/(bi-v+1)},0);
+  let st;
+  if(kat.id==='heizstrom'){const z=heizZaehlerOk(j);if(z&&!bs.length)st='zaehler';}
+  if(!st){if(!bs.length)st=kat.optional?'opt':laufend?'offen':'fehlt';else if(alleDa)st=deckungsgleich?'ok':'abw';else st=laufend?'abw':'teil'}
+  return {st,bs,summe,teilweise};
 }
 function heizZaehlerOk(jahr){
   const z=D.stamm.data.zaehler.find(z=>z.art==='heizstrom');if(!z)return null;
   const abl=D.abl.data.liste,a=NK.valueAt(abl,z.nr,NK.dn(jahr+'-01-01'),'ht'),e=NK.valueAt(abl,z.nr,NK.dn(jahr+'-12-31')+1,'ht');
-  return a&&e?(a.art==='abgelesen'&&e.art==='abgelesen'?'abgelesen':'teils geschätzt/interpoliert'):null;
+  return a&&e?(a.art==='abgelesen'&&e.art==='abgelesen'?'abgelesen':'teils geschätzt'):null;
 }
-function belegZeile(b){
-  return `<div class="bz" data-id="${esc(b.id)}" style="padding:4px 0 4px 26px;font-size:14px">${esc(b.text)} · <b>${eur(b.betrag)}</b>
-    <br><span class="hint">Beleg vom ${fd(b.datum)} · Leistung ${fd(b.von)}–${fd(b.bis)}${b.wohnung?' · '+esc(b.wohnung):''}</span>
-    ${b.notiz?`<br><span class="warn" style="font-size:13px">${esc(b.notiz)}</span>`:''}
-    <br>${b.datei?'<a href="#" class="bOpen">📎 Unterlage öffnen</a> · ':''}<a href="#" class="bDel hint">löschen</a></div>`;
-}
+const STTXT={ok:['✓','Kalenderjahr'],abw:['≈','anteilig'],teil:['!','Lücke'],fehlt:['✗','fehlt'],offen:['…','kommt noch'],opt:['–','keine'],zaehler:['✓','Zählerstände']};
 function vBelege(){
-  const st=D.stamm.data,bel=D.bel.data.liste.filter(b=>b.status!=='vorschlag');
-  const heute=today().slice(0,4);
-  const ab=String(st.belege_ab_jahr||2025);
-  const jahre=[...new Set([heute,...bel.map(b=>(b.von||b.datum).slice(0,4))])].filter(j=>j>=ab).sort().reverse();
-  const erw=erwartet();
-  const jahrKarte=j=>{
-    let fehlt=0;const laufend=j>=heute;
-    const zeilen=erw.map(x=>{const d=deckung(x.k,x.w,j);let icon,info='';
-      if(x.k.schluessel==='heizung'){const zs=heizZaehlerOk(j);
-        if(zs){icon='✅';info=`<span class="hint">Heizstrom über Zählerstände (${zs})${d.tage?` · Rechnungen decken ${d.tage} von ${d.soll} Tagen`:''}</span>`}
-        else if(d.tage>=d.soll){icon='✅'}
-        else if(laufend){icon='⏳';info=`<span class="hint">läuft noch – Zählerstand am 31.12. fotografieren${d.tage?` · Rechnungen decken bisher ${d.tage} von ${d.soll} Tagen`:''}</span>`}
-        else{icon=d.tage?'🟡':'❌';fehlt++;info=`<span class="${d.tage?'warn':'err'}">Stromrechnung${d.tage?`en decken nur ${d.tage} von ${d.soll} Tagen`:' fehlt'} – oder Zählerstände 1.1. und 31.12. eintragen</span>`}}
-      else if(d.tage>=d.soll){icon='✅'}
-      else if(laufend&&!d.tage){icon='⏳';info='<span class="hint">noch offen</span>'}
-      else{icon=d.tage?'🟡':'❌';fehlt++;info=`<span class="${d.tage?'warn':'err'}">${d.tage?`nur ${d.tage} von ${d.soll} Tagen belegt`:'fehlt'}</span>`}
-      return `<div style="border-top:1px solid var(--line);padding:6px 0"><span style="display:inline-block;width:24px">${icon}</span><b>${esc(x.label)}</b>${info?'<br><span style="padding-left:26px;display:inline-block">'+info+'</span>':''}${d.bs.map(belegZeile).join('')}</div>`}).join('');
-    const sonst=bel.filter(b=>(b.von||b.datum).slice(0,4)===j&&!erw.some(x=>x.k.id===b.kostenart));
-    return `<details class="card"${j===String(new Date().getFullYear()-1)||j===heute?'':''}${j===jahre[0]?' open':''}><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">Unterlagen ${j} <span class="hint" style="font-weight:400">· ${fehlt?`<span class="err">${fehlt} fehlen</span>`:laufend?'läuft noch':'vollständig'}</span></h3></summary>
-      ${zeilen}${sonst.length?`<div style="border-top:1px solid var(--line);padding:6px 0"><b>Weitere Unterlagen (nicht umgelegt)</b>${sonst.map(belegZeile).join('')}</div>`:''}</details>`;
+  const heute=today(),jh=+heute.slice(0,4),mon=+heute.slice(5,7);
+  const jahre=[];for(let j=jh+(mon===12?1:0);j>=2025;j--)jahre.push(String(j));
+  const karte=j=>{
+    const ks=KAT.map(k=>({k,...katStatus(k,j)}));
+    const pflicht=ks.filter(x=>!x.k.optional),fertig=pflicht.filter(x=>x.st==='ok'||x.st==='abw'||x.st==='zaehler').length;
+    const aktuell=j===String(jh),offen=aktuell;
+    return `<details class="jahr${aktuell?' akt':''}"${offen?' open':''}><summary><div class="jk"><div class="jt">${j}</div><div class="js">Abrechnungszeitraum 01.01.–31.12.${j}${+j>jh?' · beginnt':(+j<jh?' · abgeschlossen':' · laufend')}</div></div>
+        <div class="badge"><small>BELEGE</small><b>${fertig}/${pflicht.length}</b></div></summary>
+      <div class="tiles">${ks.map((x,i)=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
+        <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${STTXT[x.st][0]} ${STTXT[x.st][1]}</span></button>`).join('')}</div></details>`};
+  $('#main').innerHTML=`<div class="card"><div class="kopf"><h3>Unterlagen</h3><label class="ico" title="Unterlage hochladen – Claude ordnet sie zu">📎<input type="file" accept="application/pdf,image/*" id="bFile" hidden></label></div>
+      <p class="hint leer"><span class="lg ok"></span>Kalenderjahr <span class="lg abw"></span>anderer Zeitraum, anteilig <span class="lg fehlt"></span>fehlt</p></div>
+    ${jahre.map(karte).join('')}`;
+  $('#bFile').onchange=e=>{const f=e.target.files[0];if(f)ladeZumAuslesen(f)};
+  $$('.tile[data-k]').forEach(t=>t.onclick=()=>katDialog(KAT.find(k=>k.id===t.dataset.k),t.dataset.j));
+}
+async function ladeZumAuslesen(f){
+  try{setStatus('Lade Unterlage hoch …');const img=/^image\//.test(f.type);const ext=img?'jpg':(f.name.split('.').pop()||'pdf').toLowerCase();
+    const name=stamp();const bytes=img?await shrink(f,2400):new Uint8Array(await f.arrayBuffer());
+    await putFile(DATEN,`eingang/belege/${name}.json`,enc(JSON.stringify({dateiname:f.name,von:'Vermieter',hochgeladen:new Date().toISOString()})),'Angaben zur Unterlage');
+    await putFile(DATEN,`eingang/belege/${name}.${ext}`,bytes,'Unterlage '+f.name);
+    setStatus(`„${f.name}“ hochgeladen – Claude liest sie aus, der Vorschlag erscheint in 1–3 Minuten im Eingang.`)}
+  catch(x){setStatus('⚠︎ '+x.message)}
+}
+/* Dialog einer Kachel: vorhandene Belege vorausgefüllt bearbeiten, neue anlegen */
+function katDialog(kat,j){
+  const bs=belegeVon(kat,j);
+  const vorlage=()=>({kostenart:kat.arten[0],text:`${kat.name} ${j}`,von:kat.id==='heizstrom'?'':j+'-01-01',bis:kat.id==='heizstrom'?'':j+'-12-31',datum:today(),
+    wohnung:kat.jeWohnung?(D.stamm.data.wohnungen.find(w=>!bs.some(b=>b.wohnung===w.id))||{}).id:undefined});
+  const formBlock=(b,neu)=>`<div class="item bform" data-bid="${neu?'':esc(b.id)}">${b.datei?`<a href="#" class="bOpen">📎 Unterlage öffnen</a>`:'<span class="hint">Keine Unterlage hinterlegt</span>'}
+      ${belegFelder(b)}
+      <div class="knoepfe"><button class="btn sm fSave">${neu?'Anlegen':'Speichern'}</button>
+        <label class="btn sm sec">📷<input type="file" accept="image/*" capture="environment" class="fFoto" hidden></label>
+        <label class="btn sm sec">📎 ${b.datei?'ersetzen':'anhängen'}<input type="file" accept="application/pdf,image/*" class="fDatei" hidden></label>
+        ${neu?'':'<button class="btn sm sec fDel">Löschen</button>'}<span class="fN hint"></span></div></div>`;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="sheet"><div class="kopf"><h3>${kat.e} ${esc(kat.name)} ${j}</h3><button class="ico mX">✕</button></div>
+    ${kat.info?`<p class="hint">${esc(kat.info)} – wird nicht auf die Mieter umgelegt.</p>`:''}
+    ${bs.length?bs.map(b=>formBlock(b,false)).join(''):formBlock(vorlage(),true)}
+    <div class="knoepfe"><button class="btn sm sec mNeu">✋ Weiteren Beleg eintragen</button></div></div>`;
+  document.body.appendChild(m);document.body.style.overflow='hidden';
+  const zu=()=>{m.remove();document.body.style.overflow='';vBelege()};
+  m.querySelector('.mX').onclick=zu;m.onclick=e=>{if(e.target===m)zu()};
+  const binde=el=>{bindFelder(el);const id=el.dataset.bid;let datei=null;
+    const b0=id?D.bel.data.liste.find(x=>x.id===id):null;
+    const o=el.querySelector('.bOpen');if(o)o.onclick=async e=>{e.preventDefault();try{open(URL.createObjectURL(await getRaw(DATEN,b0.datei)))}catch(x){setStatus('⚠︎ '+x.message)}};
+    el.querySelectorAll('.fFoto,.fDatei').forEach(i=>i.onchange=()=>{datei=i.files[0];el.querySelector('.fN').textContent=datei?'✓ '+datei.name+' (wird beim Speichern hochgeladen)':''});
+    el.querySelector('.fSave').onclick=async()=>{const b=leseFelder(el);if(!b)return;
+      try{const bid=id||'b'+stamp();
+        if(datei){setStatus('Lade Unterlage hoch …');const img=/^image\//.test(datei.type);const ext=img?'jpg':(datei.name.split('.').pop()||'pdf').toLowerCase();
+          b.datei=`belege/${(b.von||b.datum).slice(0,4)}/${bid}.${ext}`;await putFile(DATEN,b.datei,img?await shrink(datei,2400):new Uint8Array(await datei.arrayBuffer()),'Beleg '+b.text)}
+        await saveD('bel',d=>{if(id){const x=d.liste.find(y=>y.id===id);delete x.wohnung;delete x.notiz;Object.assign(x,b)}else d.liste.push({id:bid,...b})},'Beleg '+b.text);
+        setStatus('Gespeichert');zu()}catch(e){setStatus('⚠︎ '+e.message)}};
+    const dl=el.querySelector('.fDel');if(dl)dl.onclick=async()=>{if(!confirm(`„${b0.text}“ löschen?`))return;
+      try{await saveD('bel',d=>{d.liste=d.liste.filter(x=>x.id!==id)},'Beleg gelöscht');if(b0.datei&&!D.bel.data.liste.some(x=>x.datei===b0.datei))await delFile(DATEN,b0.datei);zu()}catch(x){setStatus('⚠︎ '+x.message)}};
   };
-  $('#main').innerHTML=`<details class="card" id="bAdd"><summary style="list-style:none;cursor:pointer"><h3 style="margin:0">➕ Beleg hinzufügen</h3></summary>
-      <div class="row" style="margin-top:8px">
-        <label class="btn sec" style="text-align:center;margin:0">📷 Foto<input type="file" accept="image/*" capture="environment" id="bCam" hidden></label>
-        <label class="btn sec" style="text-align:center;margin:0">📎 Datei<input type="file" accept="application/pdf,image/*" id="bFile" hidden></label>
-        <button class="btn sec" id="bHand" style="margin:0">✋ Manuell</button></div>
-      <div id="bForm"></div></details>
-    ${jahre.map(jahrKarte).join('')}`;
-  $('#bHand').onclick=()=>belegForm(null);
-  $('#bCam').onchange=e=>{const f=e.target.files[0];if(f)belegForm(f)};
-  $('#bFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-    try{setStatus('Lade Unterlage hoch …');const img=/^image\//.test(f.type);const ext=img?'jpg':(f.name.split('.').pop()||'pdf').toLowerCase();
-      const name=stamp();const bytes=img?await shrink(f,2400):new Uint8Array(await f.arrayBuffer());
-      await putFile(DATEN,`eingang/belege/${name}.json`,enc(JSON.stringify({dateiname:f.name,von:'Vermieter',hochgeladen:new Date().toISOString()})),'Angaben zur Unterlage');
-      await putFile(DATEN,`eingang/belege/${name}.${ext}`,bytes,'Unterlage '+f.name);
-      $('#bForm').innerHTML=`<p>📎 <b>${esc(f.name)}</b> ist hochgeladen. Claude liest Kostenart, Betrag, Datum und Zeitraum aus – in 1–3 Minuten steht der Vorschlag zum Bestätigen im <b>Eingang</b>.</p>`;setStatus('')}
-    catch(x){setStatus('⚠︎ '+x.message)}};
-  $$('.bz').forEach(el=>{const id=el.dataset.id,b=D.bel.data.liste.find(x=>x.id===id);
-    el.querySelector('.bDel').onclick=async e=>{e.preventDefault();if(!confirm(`„${b.text}“ löschen?`))return;
-      try{await saveD('bel',d=>{d.liste=d.liste.filter(x=>x.id!==id)},'Beleg gelöscht');if(b.datei&&!D.bel.data.liste.some(x=>x.datei===b.datei))await delFile(DATEN,b.datei);vBelege()}catch(x){setStatus('⚠︎ '+x.message)}};
-    const o=el.querySelector('.bOpen');if(o)o.onclick=async e=>{e.preventDefault();try{open(URL.createObjectURL(await getRaw(DATEN,b.datei)))}catch(x){setStatus('⚠︎ '+x.message)}};
-  });
+  m.querySelectorAll('.bform').forEach(binde);
+  m.querySelector('.mNeu').onclick=()=>{const t=document.createElement('div');t.innerHTML=formBlock(vorlage(),true);const el=t.firstElementChild;m.querySelector('.mNeu').parentElement.before(el);binde(el);el.scrollIntoView({behavior:'smooth'})};
 }
 /* Formular für manuellen Eintrag oder Foto */
 function belegFelder(b={}){
@@ -515,16 +567,6 @@ function leseFelder(el){
   if(b.bis<b.von){alert('„bis“ liegt vor „von“');return null}
   return b;
 }
-function belegForm(foto){
-  const box=$('#bForm');
-  box.innerHTML=`${foto?'<img class="foto" id="bPrev" style="max-height:220px">':''}${belegFelder({})}<button class="btn" id="bOk">Speichern</button>`;
-  if(foto)$('#bPrev').src=URL.createObjectURL(foto);
-  bindFelder(box);
-  $('#bOk').onclick=async()=>{const b=leseFelder(box);if(!b)return;b.id='b'+stamp();
-    try{if(foto){setStatus('Lade Foto hoch …');b.datei=`belege/${b.von.slice(0,4)}/${b.id}.jpg`;await putFile(DATEN,b.datei,await shrink(foto,2400),'Beleg '+b.text)}
-      await saveD('bel',d=>d.liste.push(b),'Beleg '+b.text);setStatus('Beleg gespeichert');vBelege()}catch(e){setStatus('⚠︎ '+e.message)}};
-}
-
 /* ---------- Abrechnung ---------- */
 function vAbrechnung(){
   const y=new Date().getFullYear()-1;
