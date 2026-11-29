@@ -4,14 +4,12 @@
   </defs>
   <rect width="512" height="512" fill="#7ec8f2"/>
   <polygon points="512,0 512,512 0,512" fill="#7fd99a"/>
-  <defs><clipPath id="oben"><rect x="0" y="0" width="512" height="224"/></clipPath></defs>
   <g filter="url(#sh)">
-    <!-- Dachfläche dunkelblau -->
-    <path d="M 93 222 L 200 100 L 312 100 L 419 222 Z" fill="#0f1e3d"/>
-    <!-- Dachrahmen: Neigung so gewählt, dass die Außenkante bündig in die Hauswand übergeht -->
-    <path d="M 70 248 L 200 100 L 312 100 L 442 248" fill="none" stroke="#5a0e0e" stroke-width="22" stroke-linejoin="round" clip-path="url(#oben)"/>
-    <!-- Hauskörper -->
+    <!-- Dach: Trapez, dunkelblau gefüllt, dunkelroter Rahmen; Neigung so, dass die Innenkante genau an der Hausecke endet -->
+    <path d="M 186 100 L 326 100 L 458.5 236 L 53.5 236 Z" fill="#0f1e3d" stroke="#5a0e0e" stroke-width="22" stroke-linejoin="round"/>
+    <!-- Hauskörper im Vordergrund -->
     <rect x="82" y="222" width="348" height="208" rx="6" fill="#0f1e3d"/>
+    <rect x="82" y="222" width="348" height="20" fill="#0f1e3d"/>
   </g>
   <!-- Wärmepumpe (Außeneinheit, weiß) -->
   <rect x="180" y="156" width="152" height="96" rx="10" fill="#f8fafc"/>
