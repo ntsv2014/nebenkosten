@@ -153,11 +153,11 @@ function renderSetup(err){
   $('#tabs').innerHTML='';
   $('#main').innerHTML=`<div class="card"><h3>Mieterinnen und Mieter</h3>
     <p class="hint" style="margin-top:0">Bitte den Einladungslink öffnen, den Sie vom Vermieter bekommen haben, oder ihn hier einfügen.</p>
-    <input id="sInv" placeholder="Einladungslink einfügen" autocapitalize="off" autocomplete="off">
+    <input id="sInv" name="nk-invite" placeholder="Einladungslink einfügen" autocapitalize="off" autocomplete="off">
     <button class="btn" id="sInvOk">Weiter</button></div>
     <div class="card"><h3>Vermieter</h3>
     <label>Schlüssel (GitHub-Token mit Zugriff auf nebenkosten-daten)</label>
-    <input id="sTok" type="password" placeholder="github_pat_…" autocapitalize="off">
+    <input id="sTok" name="nk-token" type="text" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
     <button class="btn" id="sTokOk">Anmelden</button></div>
     <div class="err">${esc(err||'')}</div>`;
   $('#sInvOk').onclick=()=>{const c=parseInvite($('#sInv').value);if(!c)return renderSetup('Der Link ist nicht vollständig.');cfg=c;saveCfg();boot()};
@@ -248,7 +248,7 @@ async function renderThread(repo,ich,name){
 const V={tab:'eingang',abr:null,von:null,bis:null};
 async function startVermieter(){
   await loadAll();
-  if(!D.stamm.data) throw new Error('stamm.json im Daten-Repo nicht gefunden – Schlüssel prüfen');
+  if(!D.stamm.data) throw new Error('Kein Zugriff auf nebenkosten-daten – beim Token fehlt dieses Repo (GitHub meldet 404).');
   renderV();
 }
 function tabsV(){
@@ -515,7 +515,7 @@ async function boot(){
     if(cfg.rolle==='mieter') await startMieter(); else await startVermieter();
   }catch(e){
     const m=String(e.message||e);
-    renderSetup(/401|403/.test(m)?'Der Schlüssel ist ungültig oder abgelaufen. Bitte neu anmelden.':m);
+    renderSetup((/: 401/.test(m)?'Der Schlüssel wird von GitHub nicht erkannt (ungültig, abgelaufen oder unvollständig eingefügt).':/: 403/.test(m)?'Der Schlüssel ist gültig, darf aber nicht auf die Daten zugreifen (Repos oder „Contents“-Recht fehlen).':'')+' Technisch: '+m);
   }
 }
 (async()=>{
