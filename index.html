@@ -731,10 +731,11 @@ async function vKalender(){
   const jahre=[];for(let j=jh+(mon===12?1:0);j>=ab;j--)jahre.push(String(j));
   if(!V.abrList){try{V.abrList=(await listDir(DATEN,'abrechnungen')).map(x=>x.name)}catch{V.abrList=[]}}
   const karte=j=>{const fertig=V.abrList.filter(n=>n.startsWith(`${j}-01-01_bis_${j}-12-31`));
+    const ext=(D.stamm.data.abrechnungen_extern||[]).filter(e=>String(e.jahr)===j);
     const alle=KAT.filter(k=>!k.optional).every(k=>['ok','zaehler'].includes(katStatus(k,j).st));
-    const status=fertig.length?`abgerechnet (${fertig.length} bereitgestellt)`:+j>=jh?'läuft noch':alle?'Belege vollständig – bereit':'Belege unvollständig';
+    const status=ext.length?`abgerechnet durch ${esc(ext[0].durch)}`:fertig.length?`abgerechnet (${fertig.length} bereitgestellt)`:+j>=jh?'läuft noch':alle?'Belege vollständig – bereit':'Belege unvollständig';
     return sp({id:'kal'+j,titel:'Abrechnung '+j,unter:`01.01.–31.12.${j} · ${status}`,
-      body:`<div class="kalBel"></div><div class="knoepfe"><button class="btn aGo" data-j="${j}">${+j>=jh?'Zwischenstand berechnen':'Abrechnung berechnen'}</button></div><div class="aOut"></div>`,
+      body:`${ext.length?`<table class="kv">${ext.map(e=>`<tr><td>${esc(e.name)}</td><td>${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))} laut ${esc(e.durch)}${e.ausgeglichen?`, ${e.ergebnis<0?'erstattet':'bezahlt'} am ${fd(e.ausgeglichen)}`:''}</td></tr>`).join('')}</table>`:''}<div class="kalBel"></div><div class="knoepfe"><button class="btn aGo" data-j="${j}">${+j>=jh?'Zwischenstand berechnen':'Abrechnung berechnen'}</button></div><div class="aOut"></div>`,
       zahnrad:`<h4>Anderen Zeitraum berechnen</h4><div class="row"><div><label>von</label><input type="date" class="aV" value="${j}-01-01"></div><div><label>bis</label><input type="date" class="aB" value="${j}-12-31"></div></div><button class="btn sm sec aGo2">Berechnen</button>`})};
   $('#main').innerHTML=jahre.map(karte).join('');
   const oeffne={};for(const j of jahre)oeffne['kal'+j]=s=>{const b=s.querySelector('.kalBel');if(b.innerHTML)return;
@@ -745,6 +746,7 @@ async function vKalender(){
 }
 /* Postfach gehört immer dem neuesten Mietverhältnis der Wohnung – Abrechnungen früherer Mieter dürfen dort nicht landen */
 function pfMieter(wid){return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid).sort((a,b)=>b.von.localeCompare(a.von))[0]}
+const r2=x=>Math.round(x*100)/100;
 function rechne(von,bis,box){
   const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,von,bis);
   const darfPf=n=>!n.leer&&n.mv&&pfMieter(n.wohnung)&&pfMieter(n.wohnung).id===n.mv.id;
@@ -756,6 +758,8 @@ function rechne(von,bis,box){
       <table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(p.name)}<br><span class="hint">${esc(p.schluessel)}</span></td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
       <tr class="sum"><td>Kosten</td><td class="n">${eur(n.summe)}</td></tr><tr><td>Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
       <tr class="sum"><td>${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n big" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${eur(Math.abs(n.saldo))}</td></tr></table>
+      ${(()=>{const e=(D.stamm.data.abrechnungen_extern||[]).find(e=>n.mv&&e.mv===n.mv.id&&r.von===e.jahr+'-01-01'&&r.bis===e.jahr+'-12-31');if(!e)return'';const d=r2(-n.saldo- -e.ergebnis);
+      return `<p class="hint">Abgerechnet durch ${esc(e.durch)}: ${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))}${e.ausgeglichen?' am '+fd(e.ausgeglichen)+' ausgeglichen':''}. ${Math.abs(d)>=0.01?`Nach dieser Rechnung ${d>0?'stünden '+esc(n.name.split(' ')[0])+' weitere':'wären '+(n.name.split(' ')[0])+' zu viel'} ${eur(Math.abs(d))} ${d>0?'zu':'erstattet worden'}.`:''}</p>`})()}
       ${n.leer?`<p class="hint">${n.ohneAbrechnung?'Ohne Abrechnung – der Anteil bleibt beim Vermieter.':'Leerstand – trägt der Vermieter.'}</p>`:`<div class="knoepfe"><button class="btn sm sec" data-druck="${i}">Druckansicht / PDF</button>${darfPf(n)?`<button class="btn sm" data-send="${i}">In Postfach stellen</button>`:''}</div>
         ${darfPf(n)?'':`<p class="hint">${esc(n.name)} ist ausgezogen und hat keinen Zugang zum Postfach ${esc(n.wohnung)} – das gehört jetzt ${esc((pfMieter(n.wohnung)||{}).name||'der Nachmieterin')}. Abrechnung bitte als PDF per E-Mail oder Post schicken.</p>`}`}</div>`).join('')}`;
   box.querySelectorAll('[data-druck]').forEach(b=>b.onclick=()=>{const w=open('','_blank');w.document.write(abrechnungHTML(r,r.nutzer[b.dataset.druck]));w.document.close()});
