@@ -47,7 +47,7 @@ const NK = (() => {
       const push = (m, a, b) => out.push({
         id: m ? m.id : `leer_${w.id}_${ds(a)}`, wohnung: w.id, wohnungName: w.name, flaeche: w.flaeche,
         name: m ? m.name : 'Leerstand (Vermieter)', mv: m, a, b, von: ds(a), bis: ds(b), tage: b - a + 1,
-        personen: m ? (m.personen || 0) : 0, leer: !m
+        personen: m ? (m.personen || 0) : 0, leer: !m || !!m.ohne_abrechnung, ohneAbrechnung: !!(m && m.ohne_abrechnung)
       });
       for (const x of mvs) { if (x.a > cur) push(null, cur, x.a - 1); push(x.m, x.a, x.b); cur = x.b + 1; }
       if (cur <= P1) push(null, cur, P1);

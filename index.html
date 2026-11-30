@@ -756,7 +756,7 @@ function rechne(von,bis,box){
       <table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(p.name)}<br><span class="hint">${esc(p.schluessel)}</span></td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
       <tr class="sum"><td>Kosten</td><td class="n">${eur(n.summe)}</td></tr><tr><td>Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
       <tr class="sum"><td>${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n big" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${eur(Math.abs(n.saldo))}</td></tr></table>
-      ${n.leer?'<p class="hint">Leerstand – trägt der Vermieter.</p>':`<div class="knoepfe"><button class="btn sm sec" data-druck="${i}">Druckansicht / PDF</button>${darfPf(n)?`<button class="btn sm" data-send="${i}">In Postfach stellen</button>`:''}</div>
+      ${n.leer?`<p class="hint">${n.ohneAbrechnung?'Ohne Abrechnung – der Anteil bleibt beim Vermieter.':'Leerstand – trägt der Vermieter.'}</p>`:`<div class="knoepfe"><button class="btn sm sec" data-druck="${i}">Druckansicht / PDF</button>${darfPf(n)?`<button class="btn sm" data-send="${i}">In Postfach stellen</button>`:''}</div>
         ${darfPf(n)?'':`<p class="hint">${esc(n.name)} ist ausgezogen und hat keinen Zugang zum Postfach ${esc(n.wohnung)} – das gehört jetzt ${esc((pfMieter(n.wohnung)||{}).name||'der Nachmieterin')}. Abrechnung bitte als PDF per E-Mail oder Post schicken.</p>`}`}</div>`).join('')}`;
   box.querySelectorAll('[data-druck]').forEach(b=>b.onclick=()=>{const w=open('','_blank');w.document.write(abrechnungHTML(r,r.nutzer[b.dataset.druck]));w.document.close()});
   box.querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{
