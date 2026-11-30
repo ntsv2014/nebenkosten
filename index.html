@@ -504,7 +504,6 @@ function stichtage(wid,j){
   const s0=NK.ds(NK.dn(startEigen())-1),s=[];
   const add=(d,l)=>{if(d>=s0&&d.startsWith(j)&&!s.some(x=>x.d===d))s.push({d,l})};
   for(const m of D.stamm.data.mietverhaeltnisse)if((!wid||m.wohnung===wid)&&m.bis&&m.bis!==j+'-12-31')add(m.bis,'Übergabe '+NK.fmtD(m.bis).slice(0,6));
-  add(s0,'Start '+NK.fmtD(s0).slice(0,6));
   if((j-1)+'-12-31'>=s0)s.unshift({d:(j-1)+'-12-31',l:'Jahresbeginn'});
   add(j+'-12-31','Jahresende');
   return s.sort((a,b)=>a.d.localeCompare(b.d));
@@ -800,7 +799,7 @@ function vHaus(){
       <p><span class="lg abw"></span><b>Orange – unvollständig:</b> ein Teil fehlt noch, z. B. die nächste Stromrechnung oder einzelne Zähler.</p>
       <p><span class="lg offen"></span><b>Grau – offen:</b> noch nicht fällig (laufendes Jahr, Stichtag noch nicht erreicht).</p>
       <p><span class="lg fehlt"></span><b>Rot – überfällig:</b> Beleg eines abgelaufenen Jahres fehlt bzw. Ablesung mehr als 7 Tage nach dem Stichtag nicht da.</p>
-      <p><b>Zählerstände:</b> Abgelesen wird zum Start der eigenen Abrechnung (30.11.2026), bei jeder Übergabe und zum Jahresende – Heizstrom und Hauptwasser bei jedem Mieterwechsel im Haus; beide stehen im Ableseprogramm von EG2. Ein Stand zählt, wenn er bis 7 Tage davor oder danach erfasst wurde; danach erscheint „⚠︎ Ablesung überfällig“.</p>
+      <p><b>Zählerstände:</b> Abgelesen wird bei jeder Übergabe und zum Jahresende – Heizstrom und Hauptwasser bei jedem Mieterwechsel im Haus; beide stehen im Ableseprogramm von EG2. Ein Stand zählt, wenn er bis 7 Tage davor oder danach erfasst wurde; danach erscheint „⚠︎ Ablesung überfällig“.</p>
       <p class="leer"><b>Freigeben:</b> erscheint im Kopf einer Zählerkarte, wenn der neue Stand zum letzten Stand und zum Verbrauch im gleichen Zeitraum der Vorjahre passt. Sonst die Karte öffnen und prüfen.</p>`})+
     sp({id:'hGeraet',titel:'Dieses Gerät',unter:'angemeldet als Vermieter',
       body:`${installHTML(true)}<div class="knoepfe"><button class="btn sm sec" id="vqr">Schlüssel auf anderes Gerät übertragen</button><button class="btn sm sec" id="lo">Abmelden</button></div><div id="vqrOut"></div>`})+
