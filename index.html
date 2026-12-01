@@ -160,6 +160,7 @@ td.fz{width:40px;text-align:right;padding-right:0}
 .dleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:6px 0 8px}.dleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .diag .ds{font-size:11px;font-weight:700}.diag .ds.ok{fill:#16a34a}.diag .ds.err{fill:#dc2626}
 .dleg i.vzl{background:none;border-top:2px dashed var(--fg);height:0;width:14px;vertical-align:3px}
+.chatK{margin:16px 0 8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -676,19 +677,19 @@ function vWohnung(wid){
   const msgs=V.msgs[w.postfach]||[],neuM=ungelesen(w),letzte=msgs[msgs.length-1];
   const vzL=m=>(m.vorauszahlung||[]).slice().sort((a,b)=>a.ab.localeCompare(b.ab)).map(v=>`${eur(v.betrag)} ab ${fd(v.ab)}`).join(', ');
   $('#main').innerHTML=
-    sp({id:'mv'+wid,titel:akt?esc(akt.name):'kein Mietverhältnis',
+    sp({id:'mv'+wid,titel:akt?esc(akt.name):'kein Mietverhältnis',neu:neuM,
+      unter:neuM&&letzte?`${esc(vorname(letzte))}: ${esc(String(letzte.text||'').slice(0,60))}${String(letzte.text||'').length>60?' …':''}`:'',
       body:akt?`<table class="kv"><tr><td>Wohnung</td><td>${esc(w.name)}, ${num(w.flaeche)} m²</td></tr>
         <tr><td>${akt.von>today()?'Einzug':'seit'}</td><td>${fd(akt.von)}${akt.bis?' – '+fd(akt.bis):''}</td></tr>
         <tr><td>Personen</td><td>${akt.personen}</td></tr><tr><td>Vorauszahlung</td><td>${vzL(akt)}</td></tr>
-        ${akt.vertrag?`<tr><td>Vertrag</td><td>${esc(akt.vertrag)}</td></tr>`:''}${akt.notiz?`<tr><td></td><td class="warn">${esc(akt.notiz)}</td></tr>`:''}</table>`:'',
+        ${akt.vertrag?`<tr><td>Vertrag</td><td>${esc(akt.vertrag)}</td></tr>`:''}${akt.notiz?`<tr><td></td><td class="warn">${esc(akt.notiz)}</td></tr>`:''}</table>
+        <h4 class="chatK">Nachrichten</h4><div class="th"></div><textarea placeholder="Nachricht an ${esc(vorname(akt))}"></textarea><div class="knoepfe"><button class="btn sm mSend">Senden</button></div>`:'',
       zahnrad:mieterForm(akt)})+
     (akt?mieterDiagramm(akt):'')+
-    sp({id:'msg'+wid,titel:'Nachrichten',neu:neuM,unter:letzte?`${esc(vorname(letzte))}, ${new Date(letzte.ts).toLocaleDateString('de-DE')}: ${esc(String(letzte.text||'').slice(0,60))}${String(letzte.text||'').length>60?' …':''}`:'noch keine',
-      body:`<div class="th"></div><textarea placeholder="Nachricht an ${esc(akt?akt.name:'')}"></textarea><div class="knoepfe"><button class="btn sm mSend">Senden</button></div>`})+
     zaehlerFuer(wid).map(z=>zaehlerKarte(z,wid)).join('')+
     (frueher.length?sp({id:'fr'+wid,titel:'Frühere Mieter',unter:frueher.map(m=>esc(m.name)).join(', '),
       body:frueher.map(m=>`<p class="leer"><b>${esc(m.name)}</b><br><span class="hint">${fd(m.von)} – ${m.bis?fd(m.bis):'heute'} · ${m.personen} Pers. · Vorauszahlung ${vzL(m)}</span></p>`).join('<br>')}):'');
-  bindSp($('#main'),{['msg'+wid]:s=>zeigeThread(s,w)});
+  bindSp($('#main'),{['mv'+wid]:s=>{if(s.querySelector('.th'))zeigeThread(s,w)}});
   bindMieter($('#main'),w);
   $$('#main .sp[data-nr]').forEach(s=>bindZaehler(s,st.zaehler.find(z=>z.nr===s.dataset.nr),renderV));
 }
@@ -886,7 +887,7 @@ function mieterJahre(mv){
   return out.sort((a,b)=>a.j.localeCompare(b.j));
 }
 function mieterDiagramm(mv){
-  const js=mieterJahre(mv);if(!js.length)return '';
+  const js=mieterJahre(mv);if(js.length<2)return '';
   return sp({id:'mk'+mv.id,titel:'Kosten im Vergleich',unter:`${esc(mv.name)} · ${js[0].j}–${js[js.length-1].j}`,
     body:saeulenSVG(js)+`<p class="hint leer">Gestrichelt: Vorauszahlungen, darunter Guthaben (+) bzw. Nachzahlung (−). ${js.map(x=>`${x.j}: ${x.quelle}`).join(' · ')}.</p>`});
 }
