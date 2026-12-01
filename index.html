@@ -191,6 +191,14 @@ async function putFile(repo,path,bytes,msg,sha){
   if(!r.ok) throw new Error(`Speichern fehlgeschlagen (${r.status})`);
   return (await r.json()).content.sha;
 }
+/* Datei überschreiben – nacheinander (eine Warteschlange) und mit Wiederholung bei gleichzeitigen Änderungen */
+let pfKette=Promise.resolve();
+function ueberschreibe(repo,path,bytes,msg){
+  const job=async()=>{for(let i=0;i<5;i++){
+    const ex=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
+    try{return await putFile(repo,path,bytes,msg,sha)}catch(e){if(e.message!=='KONFLIKT'||i===4)throw e;await new Promise(r=>setTimeout(r,800*(i+1)))}}};
+  const p=pfKette.then(job,job);pfKette=p.catch(()=>{});return p;
+}
 async function getRaw(repo,path){
   const r=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr({Accept:'application/vnd.github.raw'})});
   if(!r.ok) throw new Error('Datei nicht gefunden ('+r.status+')');
@@ -718,8 +726,7 @@ async function quittiere(id,ok){
   const q=ok?{status:'akzeptiert',text:`${z.name||a.zaehler}: ${stand}`}:{status:'verworfen',text:'Bitte noch einmal fotografieren (Nummer und Anzeige gut sichtbar).'};
   q.zeit=new Date().toISOString();
   for(const b of [a.id,a.foto2&&a.foto2.split('/').pop().replace(/\.jpg$/,'')].filter(Boolean)){
-    try{const ex=await fetch(capi(a.postfach,`quittungen/${b}.json`),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
-      await putFile(a.postfach,`quittungen/${b}.json`,enc(JSON.stringify(q)),'Quittung '+b,sha)}catch(e){setStatus('⚠︎ Rückmeldung an Mieter: '+e.message)}}
+    try{await ueberschreibe(a.postfach,`quittungen/${b}.json`,enc(JSON.stringify({...q,zaehler:a.zaehler})),'Quittung '+b)}catch(e){setStatus('⚠︎ Rückmeldung an Mieter: '+e.message)}}
 }
 function bindZaehler(el,z,fertig){
   const nr=z.nr,fb=el.querySelector('[data-frei]');
@@ -729,6 +736,8 @@ function bindZaehler(el,z,fertig){
     v.querySelector('.eOk').onclick=async()=>{const p={datum:v.querySelector('.eD').value};
       if(v.querySelector('.eW')){p.wert=pnum(v.querySelector('.eW').value);if(p.wert==null)return alert('Bitte Stand eintragen')}
       else{p.ht=pnum(v.querySelector('.eHT').value);p.nt=pnum(v.querySelector('.eNT').value);if(p.ht==null||p.nt==null)return alert('Bitte HT und NT eintragen')}
+      const a0=D.abl.data.liste.find(x=>x.id===id),pr=plausibel({...a0,...p,pruefung:[]});
+      if(!pr.ok&&!confirm('Der Wert passt nicht zu den bisherigen Ständen:\n\n'+pr.hin.join('\n')+'\n\nTrotzdem übernehmen?'))return;
       try{await bestaetige(id,p);setStatus('Übernommen');fertig()}catch(e){setStatus('⚠︎ '+e.message)}};
     v.querySelector('.eNo').onclick=async()=>{if(!confirm('Diesen Vorschlag verwerfen?'))return;
       try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Zählerstand verworfen');quittiere(id,false);fertig()}catch(e){setStatus('⚠︎ '+e.message)}};
@@ -1002,8 +1011,7 @@ async function schreibeStaende(w){
   for(const zz of zaehlerFuer(w.id))z[zz.nr]=D.abl.data.liste.filter(a=>a.zaehler===zz.nr&&a.status==='bestaetigt'&&NK.dn(a.datum)>=a0&&NK.dn(a.datum)<=a1)
     .map(a=>{const x={datum:a.datum};for(const k of ['wert','ht','nt'])if(a[k]!=null)x[k]=a[k];return x}).sort((a,b)=>a.datum.localeCompare(b.datum));
   const doc={mv:mv.id,aktualisiert:new Date().toISOString(),zaehler:z};
-  const ex=await fetch(capi(w.postfach,'staende.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
-  await putFile(w.postfach,'staende.json',enc(JSON.stringify(doc,null,1)),'Zählerstände für die Mieter-App',sha);
+  await ueberschreibe(w.postfach,'staende.json',enc(JSON.stringify(doc,null,1)),'Zählerstände für die Mieter-App');
 }
 async function staendeFuerZaehler(nr){for(const w of D.stamm.data.wohnungen)if(zaehlerFuer(w.id).some(z=>z.nr===nr))try{await schreibeStaende(w)}catch(e){setStatus('⚠︎ Stände ins Postfach: '+e.message)}}
 async function writeInfo(w){
