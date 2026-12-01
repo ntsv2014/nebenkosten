@@ -158,6 +158,8 @@ td.fz{width:40px;text-align:right;padding-right:0}
 @media (prefers-color-scheme:dark){.lab{color:#86efac}}
 .diag{width:100%;height:auto;display:block}.diag .dv{font-size:11px;font-weight:700;fill:var(--fg)}.diag .dj{font-size:12px;fill:var(--mute)}
 .dleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:6px 0 8px}.dleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.diag .ds{font-size:11px;font-weight:700}.diag .ds.ok{fill:#16a34a}.diag .ds.err{fill:#dc2626}
+.dleg i.vzl{background:none;border-top:2px dashed var(--fg);height:0;width:14px;vertical-align:3px}
 </style>
 </head>
 <body>
@@ -680,6 +682,7 @@ function vWohnung(wid){
         <tr><td>Personen</td><td>${akt.personen}</td></tr><tr><td>Vorauszahlung</td><td>${vzL(akt)}</td></tr>
         ${akt.vertrag?`<tr><td>Vertrag</td><td>${esc(akt.vertrag)}</td></tr>`:''}${akt.notiz?`<tr><td></td><td class="warn">${esc(akt.notiz)}</td></tr>`:''}</table>`:'',
       zahnrad:mieterForm(akt)})+
+    (akt?mieterDiagramm(akt):'')+
     sp({id:'msg'+wid,titel:'Nachrichten',neu:neuM,unter:letzte?`${esc(vorname(letzte))}, ${new Date(letzte.ts).toLocaleDateString('de-DE')}: ${esc(String(letzte.text||'').slice(0,60))}${String(letzte.text||'').length>60?' …':''}`:'noch keine',
       body:`<div class="th"></div><textarea placeholder="Nachricht an ${esc(akt?akt.name:'')}"></textarea><div class="knoepfe"><button class="btn sm mSend">Senden</button></div>`})+
     zaehlerFuer(wid).map(z=>zaehlerKarte(z,wid)).join('')+
@@ -844,7 +847,7 @@ async function vKalender(){
 }
 /* ---------- Kostenvergleich der Jahre als gestapelte Säulen ---------- */
 const KGRUPPEN=[['heizung','Heizstrom','#14532d'],['wasser','Wasser','#2f7fbf'],['grundsteuer','Grundsteuer','#8a9a5b'],['muell','Müll','#6b7280'],['versicherung','Versicherungen','#c58a2b'],['ista','ista','#9b6bb0'],['sonst','Sonstiges','#b0b7bf']];
-const gruppeVon=id=>({regenwasser:'wasser',wasser:'wasser',haftpflicht:'versicherung',versicherung:'versicherung',ista:'ista',ista_ohne:'ista',heizung:'heizung',grundsteuer:'grundsteuer',muell:'muell'}[id]||'sonst');
+const gruppeVon=id=>/^(heizung|ww)_/.test(id)?'heizung':({regenwasser:'wasser',wasser:'wasser',haftpflicht:'versicherung',versicherung:'versicherung',ista:'ista',ista_ohne:'ista',heizung:'heizung',grundsteuer:'grundsteuer',muell:'muell'}[id]||'sonst');
 function kostenJahre(){
   const jh=+today().slice(0,4),ab=D.stamm.data.belege_ab_jahr||2025,out=[];
   const vg=D.stamm.data.vergleich||{};
@@ -853,20 +856,39 @@ function kostenJahre(){
     for(const k of r.kostenarten)g[gruppeVon(k.id)]=(g[gruppeVon(k.id)]||0)+k.betrag;out.push({j:String(j),g,quelle:j>=jh?'Prognose (App)':'App',prognose:j>=jh})}
   return out.sort((a,b)=>a.j.localeCompare(b.j));
 }
-function kostenDiagramm(){
-  const js=kostenJahre();if(!js.length)return '';
-  const sum=x=>Object.values(x.g).reduce((a,b)=>a+b,0),max=Math.max(...js.map(sum))*1.12;
-  const W=340,H=210,L=8,B=28,T=18,bw=Math.min(56,(W-L*2)/js.length*0.6),gap=(W-L*2)/js.length;
+function saeulenSVG(js){
+  const sum=x=>Object.values(x.g).reduce((a,b)=>a+b,0),max=Math.max(...js.map(x=>Math.max(sum(x),x.vz||0)))*1.14;
+  const W=340,H=210,L=8,B=28,T=18,gap=(W-L*2)/js.length,bw=Math.min(56,gap*0.6);
   const y=v=>H-B-(H-B-T)*v/max;
   let bars='';js.forEach((x,i)=>{let v0=0;const cx=L+gap*i+gap/2;
-    for(const [k,,f] of KGRUPPEN){const v=x.g[k]||0;if(!v)continue;bars+=`<rect x="${cx-bw/2}" y="${y(v0+v)}" width="${bw}" height="${y(v0)-y(v0+v)}" fill="${f}"${x.prognose?' fill-opacity=".65"':''}><title>${x.j} · ${KGRUPPEN.find(g=>g[0]===k)[1]}: ${eur(v)}</title></rect>`;v0+=v}
-    bars+=`<text x="${cx}" y="${y(v0)-5}" text-anchor="middle" class="dv">${Math.round(v0).toLocaleString('de-DE')} €</text><text x="${cx}" y="${H-B+16}" text-anchor="middle" class="dj">${x.j}${x.prognose?'*':''}</text>`});
+    for(const [k,t,f] of KGRUPPEN){const v=x.g[k]||0;if(!v)continue;bars+=`<rect x="${cx-bw/2}" y="${y(v0+v)}" width="${bw}" height="${y(v0)-y(v0+v)}" fill="${f}"${x.prognose?' fill-opacity=".65"':''}><title>${x.j} · ${t}: ${eur(v)}</title></rect>`;v0+=v}
+    if(x.vz){bars+=`<line x1="${cx-bw/2-6}" x2="${cx+bw/2+6}" y1="${y(x.vz)}" y2="${y(x.vz)}" stroke="var(--fg)" stroke-width="2" stroke-dasharray="5 3"><title>Vorauszahlung ${eur(x.vz)}</title></line>`}
+    const ly=x.vz&&x.vz>v0&&y(v0)-y(x.vz)<18?y(x.vz)-5:y(v0)-5;
+    bars+=`<text x="${cx}" y="${ly}" text-anchor="middle" class="dv">${Math.round(v0).toLocaleString('de-DE')} €</text><text x="${cx}" y="${H-B+16}" text-anchor="middle" class="dj">${x.j}${x.prognose?'*':''}</text>`;
+    if(x.vz)bars+=`<text x="${cx}" y="${H-B+28}" text-anchor="middle" class="ds ${x.vz>=v0?'ok':'err'}">${x.vz>=v0?'+':'−'}${Math.round(Math.abs(x.vz-v0)).toLocaleString('de-DE')} €</text>`});
   const gen=KGRUPPEN.filter(([k])=>js.some(x=>x.g[k]));
+  return `<svg viewBox="0 0 ${W} ${H+(js.some(x=>x.vz)?12:0)}" class="diag" role="img" aria-label="Kosten je Jahr"><line x1="${L}" x2="${W-L}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>${bars}</svg>
+    <div class="dleg">${gen.map(([,t,f])=>`<span><i style="background:${f}"></i>${t}</span>`).join('')}${js.some(x=>x.vz)?'<span><i class="vzl"></i>Vorauszahlung</span>':''}</div>`;
+}
+function kostenDiagramm(){
+  const js=kostenJahre();if(!js.length)return '';
   return sp({id:'kVergleich',titel:'Kosten im Vergleich',unter:`Gesamtkosten des Hauses ${js[0].j}–${js[js.length-1].j}`,
-    body:`<svg viewBox="0 0 ${W} ${H}" class="diag" role="img" aria-label="Gesamtkosten je Jahr"><defs><pattern id="schraff" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--hdr)" stroke-width="1.2" stroke-opacity=".35"/></pattern></defs>
-      <line x1="${L}" x2="${W-L}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>${bars}</svg>
-      <div class="dleg">${gen.map(([,t,f])=>`<span><i style="background:${f}"></i>${t}</span>`).join('')}</div>
-      <p class="hint leer">${js.map(x=>`${x.j}: ${x.quelle}`).join(' · ')}. * Prognose: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>`});
+    body:saeulenSVG(js)+`<p class="hint leer">${js.map(x=>`${x.j}: ${x.quelle}`).join(' · ')}. * Prognose: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>`});
+}
+/* Kosten eines Mietverhältnisses je Jahr: frühere Abrechnungen (ista) und Prognose des laufenden Jahres */
+function mieterJahre(mv){
+  const jh=+today().slice(0,4),out=[];
+  for(const [j,v] of Object.entries(mv.vergleich||{})){const g={};for(const [k,b] of Object.entries(v))if(typeof b==='number'&&k!=='vorauszahlung'&&k!=='ergebnis')g[gruppeVon(k)]=(g[gruppeVon(k)]||0)+b;out.push({j,g,vz:v.vorauszahlung,quelle:v.quelle||'Vergleichswerte',prognose:false})}
+  for(let j=Math.max(+mv.von.slice(0,4),D.stamm.data.belege_ab_jahr||2025);j<=jh;j++){if((mv.vergleich||{})[j])continue;
+    const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,`${j}-01-01`,`${j}-12-31`,{hochrechnen:j>=jh}),n=r.nutzer.find(n=>n.mv&&n.mv.id===mv.id);if(!n)continue;
+    const g={};for(const p of n.posten){const k=gruppeVon(p.kostenart);g[k]=(g[k]||0)+p.betrag}
+    out.push({j:String(j),g,vz:n.vorauszahlung,quelle:j>=jh?'Prognose (App)':'App',prognose:j>=jh})}
+  return out.sort((a,b)=>a.j.localeCompare(b.j));
+}
+function mieterDiagramm(mv){
+  const js=mieterJahre(mv);if(!js.length)return '';
+  return sp({id:'mk'+mv.id,titel:'Kosten im Vergleich',unter:`${esc(mv.name)} · ${js[0].j}–${js[js.length-1].j}`,
+    body:saeulenSVG(js)+`<p class="hint leer">Gestrichelt: Vorauszahlungen, darunter Guthaben (+) bzw. Nachzahlung (−). ${js.map(x=>`${x.j}: ${x.quelle}`).join(' · ')}.</p>`});
 }
 /* Postfach gehört immer dem neuesten Mietverhältnis der Wohnung – Abrechnungen früherer Mieter dürfen dort nicht landen */
 function pfMieter(wid){return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid).sort((a,b)=>b.von.localeCompare(a.von))[0]}
