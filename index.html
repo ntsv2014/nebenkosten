@@ -843,7 +843,7 @@ async function vKalender(){
 function pfMieter(wid){return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid).sort((a,b)=>b.von.localeCompare(a.von))[0]}
 const r2=x=>Math.round(x*100)/100;
 function rechne(von,bis,box){
-  const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,von,bis);
+  const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,von,bis,{hochrechnen:bis>=today()});
   const darfPf=n=>!n.leer&&n.mv&&pfMieter(n.wohnung)&&pfMieter(n.wohnung).id===n.mv.id;
   box.innerHTML=`${r.warnungen.length?`<div class="item">${r.warnungen.map(w=>`<p class="warn">⚠︎ ${esc(w)}</p>`).join('')}</div>`:''}
     <h3 class="zw">Gesamtkosten ${fd(r.von)}–${fd(r.bis)}</h3><table>

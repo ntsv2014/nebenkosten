@@ -20,12 +20,18 @@ const NK = (() => {
       .sort((x, y) => x.t - y.t);
   }
   /* Stand zum Zeitpunkt t (Tagesgrenze). Liefert {v, art} oder null. */
+  let HOCH = false;
   function valueAt(abl, nr, t, feld = 'wert') {
     const rs = readingsOf(abl, nr, feld);
     const ex = rs.find(r => r.t === t);
     if (ex) return { v: ex.v, art: ex.a.status === 'geschaetzt' ? 'geschätzt' : 'abgelesen' };
     let p = null, n = null;
     for (const r of rs) { if (r.t < t) p = r; else if (r.t > t && !n) n = r; }
+    if (p && !n && HOCH && t - p.t <= 120) {
+      // Zwischenstand: über den letzten Stand hinaus mit dem durchschnittlichen Tagesverbrauch des Vorjahres hochrechnen
+      const q = rs.filter(r => r.t <= p.t - 300).pop();
+      if (q) return { v: p.v + (p.v - q.v) / (p.t - q.t) * (t - p.t), art: 'hochgerechnet' };
+    }
     if (!p || !n) return null;
     return { v: p.v + (n.v - p.v) * (t - p.t) / (n.t - p.t), art: 'interpoliert' };
   }
@@ -33,7 +39,7 @@ const NK = (() => {
   function consumption(abl, nr, von, bis, feld = 'wert') {
     const a = valueAt(abl, nr, von, feld), b = valueAt(abl, nr, bis + 1, feld);
     if (!a || !b) return null;
-    return { v: b.v - a.v, art: a.art === 'abgelesen' && b.art === 'abgelesen' ? 'abgelesen' : 'teilweise interpoliert' };
+    return { v: b.v - a.v, art: a.art === 'abgelesen' && b.art === 'abgelesen' ? 'abgelesen' : (a.art === 'hochgerechnet' || b.art === 'hochgerechnet') ? 'hochgerechnet' : 'teilweise interpoliert' };
   }
 
   /* ---------- Nutzer (Mietverhältnisse und Leerstand) im Zeitraum ---------- */
@@ -85,7 +91,7 @@ const NK = (() => {
       const f = 1 + (pr.mwst ?? 19) / 100, tage = b - a + 1;
       const k = (ht.v * pr.ht_ct / 100 + nt.v * pr.nt_ct / 100 + (pr.grundpreis_jahr || 0) * tage / 365) * f;
       summe += k; kwhHT += ht.v; kwhNT += nt.v;
-      teile.push({ von: ds(a), bis: ds(b), ht: ht.v, nt: nt.v, preis: pr, betrag: k, art: ht.art === 'abgelesen' && nt.art === 'abgelesen' ? 'abgelesen' : 'teilweise interpoliert' });
+      teile.push({ von: ds(a), bis: ds(b), ht: ht.v, nt: nt.v, preis: pr, betrag: k, art: ht.art === 'abgelesen' && nt.art === 'abgelesen' ? 'abgelesen' : (ht.art === 'hochgerechnet' || nt.art === 'hochgerechnet') ? 'hochgerechnet' : 'teilweise interpoliert' });
     }
     return { betrag: summe, kwhHT, kwhNT, teile };
   }
@@ -117,7 +123,11 @@ const NK = (() => {
   }
 
   /* ---------- Hauptfunktion ---------- */
-  function abrechnen(stamm, ablesungen, belege, von, bis) {
+  function abrechnen(stamm, ablesungen, belege, von, bis, opts = {}) {
+    HOCH = !!opts.hochrechnen;
+    try { return abrechnen1(stamm, ablesungen, belege, von, bis, opts); } finally { HOCH = false; }
+  }
+  function abrechnen1(stamm, ablesungen, belege, von, bis, opts) {
     const abl = ablesungen.liste || ablesungen, bel = (belege.liste || belege).filter(b => b.status !== 'vorschlag');
     const P0 = dn(von), P1 = dn(bis), warn = [];
     const nutzer = nutzerImZeitraum(stamm, P0, P1);
@@ -215,6 +225,7 @@ const NK = (() => {
     }
     // Plausibilität: Eichfristen
     for (const z of stamm.zaehler) if (z.eichfrist && z.eichfrist < bis) warn.push(`Zähler ${z.name} (${z.nr}): Eichfrist am ${fmtD(z.eichfrist)} abgelaufen.`);
+    if (HOCH) warn.unshift('Zwischenstand: Zählerstände nach der letzten Ablesung sind mit dem durchschnittlichen Verbrauch des Vorjahres bis zum Jahresende hochgerechnet; geschätzte Rechnungen sind enthalten.');
     return { von, bis, tage: P1 - P0 + 1, nutzer, kostenarten, gesamt: r2(kostenarten.reduce((s, k) => s + k.betrag, 0)), warnungen: warn };
   }
 
