@@ -348,7 +348,7 @@ async function erfassung(box,opts){
     karten.innerHTML=zs.map(z=>{const e=s.zeilen.get(z.nr)||{st:'leer'},rs=((staende.zaehler||{})[z.nr]||[]).slice().sort((a,b)=>b.datum.localeCompare(a.datum)),l=rs[0];
       const neu=e.st==='erfasst'||e.st==='ok';
       return sp({id:'mz'+z.nr,titel:esc(ohneEG(z.name))+(e.st==='wdh'?' '+BOLT:''),cls:sitzung&&!neu?'blass':'',
-        unter:e.st!=='leer'?esc(e.text):l?`${fmt(z,l)} am ${fd(l.datum)}`:'noch kein Stand',
+        unter:(e.st==='ok'||e.st==='leer')&&l?`${fmt(z,l)} am ${fd(l.datum)}`:e.st!=='leer'?esc(e.text.replace(/^übernommen: /,'')):'noch kein Stand',
         body:`<p class="hint leer">Nr. ${esc(z.nr)}${z.art==='heizstrom'?' · Anzeige 1.8.1 (HT) und 1.8.2 (NT)':''}</p>
           ${rs.length?`<table><tr><th>Datum</th>${z.art==='heizstrom'?'<th class="n">HT kWh</th><th class="n">NT kWh</th>':`<th class="n">Stand (${esc(z.einheit||'')})</th>`}</tr>
           ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${z.art==='heizstrom'?`<td class="n">${num(a.ht??0,0)}</td><td class="n">${num(a.nt??0,0)}</td>`:`<td class="n">${num(a.wert,z.einheit==='MWh'?3:2)}</td>`}</tr>`).join('')}</table>`:'<p class="hint">Noch keine bestätigten Stände aus Ihrer Mietzeit.</p>'}`})}).join('')||'<p class="hint">Noch keine Zähler hinterlegt.</p>';
