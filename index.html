@@ -293,7 +293,7 @@ const MARK={leer:'',wdh:`<span class="mk" title="bitte noch einmal fotografieren
 const ohneEG=t=>String(t).replace(/\s*\bEG\d\b/g,'').trim();
 const kurz=wid=>{const m=pfMieter(wid)||{};return m.spitzname||(m.name?vorname(m):wid)};
 const erfassungHTML=()=>`<div class="erf">
-  <label class="btn gross">${ICON_CAM}<span>Neuen Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
+  <label class="btn gross">${ICON_CAM}<span>Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
   <label class="galerie">${ICON_BILD} Bild aus der Galerie wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
   <div class="eStatus"></div>
   <p class="hint">Beim <b>Wärmemengenzähler</b> vor dem Foto ggf. den Knopf drücken, damit das Display aufwacht. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
