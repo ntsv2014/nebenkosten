@@ -137,6 +137,10 @@ table.kv td:first-child{color:var(--mute);width:34%}
 .erf>.hint{margin:12px 0}
 .rgZ{min-height:44px}
 .ansicht{background:var(--hl);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;font-weight:600}
+
+.sp.blass,.sp.blass>.sp-head{border-color:#9cc5a8;background:#9cc5a8}
+@media (prefers-color-scheme:dark){.sp.blass,.sp.blass>.sp-head{border-color:#2c4a36;background:#2c4a36;color:#cfe3d5}}
+.zKarten{margin-top:0}
 </style>
 </head>
 <body>
@@ -296,7 +300,7 @@ const erfassungHTML=()=>`<div class="erf">
   <label class="btn gross">${ICON_CAM}<span>Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
   <div class="eStatus"></div>
   <p class="hint">Beim <b>Wärmemengenzähler</b> vor dem Foto ggf. den Knopf drücken, damit das Display aufwacht. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
-  <div class="rgListe"><p class="hint">Lade …</p></div></div>`;
+</div>`;
 /* Fotos ±7 Tage um heute; neueste Aufnahme je Zähler zählt. Ohne Zählerangabe ordnet die Quittung zu. */
 async function erfassungsStand(repo,zs){
   const t0=NK.dn(today());
@@ -327,20 +331,27 @@ async function erfassungsStand(repo,zs){
 }
 const TOL_M=7;
 async function erfassung(box,opts){
-  const zs=opts.zaehler,liste=box.querySelector('.rgListe'),stat=box.querySelector('.eStatus');let timer=null,runden=0;
+  const zs=opts.zaehler,karten=opts.karten,stat=box.querySelector('.eStatus');let timer=null,runden=0;
   const zeichne=async()=>{
-    let s;try{s=await erfassungsStand(opts.repo,zs)}catch(e){stat.innerHTML=`<p class="warn">⚠︎ ${esc(e.message)}</p>`;return}
+    let s,staende={};
+    try{[s,staende]=await Promise.all([erfassungsStand(opts.repo,zs),getJSON(opts.repo,'staende.json').then(r=>r.data||{}).catch(()=>({}))])}catch(e){stat.innerHTML=`<p class="warn">⚠︎ ${esc(e.message)}</p>`;return}
     const erf=zs.filter(z=>{const e=s.zeilen.get(z.nr);return e&&e.st!=='wdh'}).length;
     const meld=s.offen?['lauf',`<span class="spin"></span> ${s.offen===1?'Ein Foto wird':s.offen+' Fotos werden'} verarbeitet …`]
       :s.unklar?['wdh',`${BOLT} Ein Foto konnte keinem Zähler zugeordnet werden – bitte so fotografieren, dass Zählernummer und Stand zu sehen sind.`]
-      :s.alleOk?['ok','✓ Erfassung abgeschlossen – alle Zählerstände sind übernommen.']
+      :s.alleOk?['ok','Erfassung abgeschlossen – alle Zählerstände sind übernommen.']
       :s.verschickt?['send',`📨 Ausgelesen und an den Vermieter verschickt · ${erf} von ${zs.length} Zählern erfasst`]
       :s.anzahl?['send',`${erf} von ${zs.length} Zählern erfasst`]:null;
     stat.innerHTML=meld?`<div class="eMeld m-${meld[0]}">${meld[1]}</div>`:'';
-    liste.innerHTML=zs.map(z=>{const e=s.zeilen.get(z.nr)||{st:'leer'};
-      return `<div class="rgZ"><div class="rgT"><b>${esc(ohneEG(z.name))}</b> ${MARK[e.st]}
-        <div class="hint">Nr. ${esc(z.nr)}${z.art==='heizstrom'?' · 1.8.1 und 1.8.2':''}</div>
-        ${e.text?`<div class="hint ${e.st==='wdh'?'err':''}">${esc(e.text)}</div>`:''}</div></div>`}).join('')||'<p class="hint">Noch keine Zähler hinterlegt.</p>';
+    const sitzung=s.anzahl>0;
+    const fmt=(z,a)=>z.art==='heizstrom'?`HT ${num(a.ht??0,0)} · NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,z.einheit==='MWh'?3:2)} ${esc(z.einheit||'')}`;
+    karten.innerHTML=zs.map(z=>{const e=s.zeilen.get(z.nr)||{st:'leer'},rs=((staende.zaehler||{})[z.nr]||[]).slice().sort((a,b)=>b.datum.localeCompare(a.datum)),l=rs[0];
+      const neu=e.st==='erfasst'||e.st==='ok';
+      return sp({id:'mz'+z.nr,titel:esc(ohneEG(z.name))+(e.st==='wdh'?' '+BOLT:''),cls:sitzung&&!neu?'blass':'',
+        unter:e.st!=='leer'?esc(e.text):l?`${fmt(z,l)} am ${fd(l.datum)}`:'noch kein Stand',
+        body:`<p class="hint leer">Nr. ${esc(z.nr)}${z.art==='heizstrom'?' · Anzeige 1.8.1 (HT) und 1.8.2 (NT)':''}</p>
+          ${rs.length?`<table><tr><th>Datum</th>${z.art==='heizstrom'?'<th class="n">HT kWh</th><th class="n">NT kWh</th>':`<th class="n">Stand (${esc(z.einheit||'')})</th>`}</tr>
+          ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${z.art==='heizstrom'?`<td class="n">${num(a.ht??0,0)}</td><td class="n">${num(a.nt??0,0)}</td>`:`<td class="n">${num(a.wert,z.einheit==='MWh'?3:2)}</td>`}</tr>`).join('')}</table>`:'<p class="hint">Noch keine bestätigten Stände aus Ihrer Mietzeit.</p>'}`})}).join('')||'<p class="hint">Noch keine Zähler hinterlegt.</p>';
+    bindSp(karten);
     clearTimeout(timer);if(s.offen&&runden++<20&&document.body.contains(box))timer=setTimeout(zeichne,30000);
   };
   const hoch=async files=>{
@@ -383,11 +394,11 @@ async function renderMieter(){
   tabsMieter(M.neu); const m=$('#main');
   if(M.tab==='zaehler'){
     const zs=M.info.zaehler||[];
-    m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+
+    m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+'<div class="zKarten"></div>'+
       sp({id:'nachr',titel:'Nachrichten',neu:M.neu||0,unter:'an und vom Vermieter',
         body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`});
     bindSp(m,{nachr:s=>{renderThread(cfg.postfach,'mieter',M.info.name||cfg.name).then(()=>{merkeGelesen(cfg.postfach,M.letzte||'');M.neu=0;tabsMieter(0);const rb=s.querySelector('.sp-head .rb');if(rb)rb.remove()})}});
-    erfassung($('.erf'),{zaehler:zs,repo:cfg.postfach,von:M.info.name||cfg.name});
+    erfassung($('.erf'),{zaehler:zs,repo:cfg.postfach,von:M.info.name||cfg.name,karten:$('.zKarten')});
     if(M.neu==null){const ls=(await listDir(cfg.postfach,'nachrichten').catch(()=>[])).map(x=>x.name).filter(n=>/_vermieter\.json$/.test(n)).sort();
       M.letzte=ls[ls.length-1]||'';const s=gelesen()[cfg.postfach]||'';M.neu=ls.filter(n=>n>s).length;
       if(M.neu&&M.tab==='zaehler'){tabsMieter(M.neu);const h=$('[data-sp=nachr] h2');if(h&&!h.querySelector('.rb'))h.insertAdjacentHTML('beforeend',`<span class="rb">${M.neu}</span>`)}}
@@ -407,9 +418,9 @@ async function renderMieter(){
         <tr><td>Zähler</td><td>${zs.map(z=>esc(z.name)).join('<br>')||'–'}</td></tr></table>`})+
       sp({id:'ihilfe',titel:'So funktioniert die App',unter:'Zählerstände, Nachrichten, Abrechnung',
         body:`<p class="leer"><b>Zählerstand:</b> Zum Jahresende (und bei Ein- oder Auszug) jeden Zähler fotografieren. Den Stand liest die App selbst aus.</p>
-        <p class="zeichen">${MARK.wdh} bitte noch einmal fotografieren (Erfassung wiederholen)<br>${MARK.erfasst} erfasst, wird vom Vermieter geprüft<br>${MARK.ok} geprüft und übernommen</p>
+        <p><b>Zählerkarten:</b> Nach einem Foto werden alle Kartenköpfe blasser; die Zähler, deren Foto angekommen ist, sind wieder kräftig grün. ${BOLT} heißt: bitte noch einmal fotografieren. Ein Tipp auf eine Karte zeigt die Stände aus Ihrer Mietzeit.</p>
         <p><b>Heizstrom:</b> Den Zähler nicht anleuchten – die Anzeige wechselt von selbst zwischen 1.8.1 (HT) und 1.8.2 (NT). Kurz warten und jeweils fotografieren.</p>
-        <p><b>Erfassung wiederholen:</b> Einfach den Zähler erneut fotografieren – es zählt immer die neueste Aufnahme. Zähler ohne Zeichen sind noch nicht erfasst.</p>
+        <p><b>Erfassung wiederholen:</b> Einfach den Zähler erneut fotografieren – es zählt immer die neueste Aufnahme. Blasse Karten sind noch nicht erfasst.</p>
         <p><b>Nachrichten:</b> Für Fragen an den Vermieter. Neue Antworten zeigt ein roter Punkt.</p>
         <p class="leer"><b>Abrechnung:</b> Hier liegt Ihre jährliche Nebenkostenabrechnung zum Ansehen, Drucken oder Speichern als PDF.</p>`})+
       installKarte()+
@@ -492,9 +503,9 @@ function renderV(){
   if(t==='akt')vAktuell();else if(t==='kal')vKalender();else if(t==='haus')vHaus();else if(V.mSicht)vMieterSicht(t);else vWohnung(t);
 }
 /* ---------- Karte ---------- */
-function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body=''}){
+function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls=''}){
   const offen=V.offen.has(id);
-  return `<section class="sp${offen?' open':''}" data-sp="${esc(id)}"><div class="sp-head"><div class="sp-t"><h2>${titel}${neu?`<span class="rb">${neu}</span>`:''}</h2>${unter?`<div class="sp-u">${unter}</div>`:''}</div>${rechts}</div>
+  return `<section class="sp${offen?' open':''}${cls?' '+cls:''}" data-sp="${esc(id)}"><div class="sp-head"><div class="sp-t"><h2>${titel}${neu?`<span class="rb">${neu}</span>`:''}</h2>${unter?`<div class="sp-u">${unter}</div>`:''}</div>${rechts}</div>
     <div class="sp-body">${zahnrad?'<button class="zr" title="Bearbeiten">⚙︎</button>':''}${body}${zahnrad?`<div class="zrF" hidden>${zahnrad}</div>`:''}</div></section>`;
 }
 function bindSp(root=document,beimOeffnen={}){
@@ -609,9 +620,9 @@ async function vMieterSicht(wid){
   $('#main').innerHTML='<p class="hint">Lade …</p>';
   let info={};try{info=(await getJSON(w.postfach,'info.json')).data||{}}catch{}
   $('#main').innerHTML=`<div class="ansicht">👁 So sieht ${esc(vorname({name:info.name||(pfMieter(wid)||{}).name}))} die Zählererfassung · „${esc(kurz(wid))}“ erneut antippen zum Zurückkehren</div>`+
-    sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()});
+    sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+'<div class="zKarten"></div>';
   V.offen.add('erf'+wid);$('#main .sp').classList.add('open');bindSp($('#main'));
-  erfassung($('#main .erf'),{zaehler:info.zaehler||[],repo:w.postfach,von:'Vermieter'});
+  erfassung($('#main .erf'),{zaehler:info.zaehler||[],repo:w.postfach,von:'Vermieter',karten:$('#main .zKarten')});
 }
 /* ---------- Wohnung: Mieter, Nachrichten, je Zähler eine Karte, frühere Mieter ---------- */
 function vWohnung(wid){
@@ -696,7 +707,7 @@ function zaehlerForm(z){const ht=z.art==='heizstrom';
     <label>Foto (optional – ohne Stand wird es automatisch ausgelesen)</label>
     <div class="knoepfe" style="margin-top:0"><label class="btn sm sec">📷 Kamera<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">🖼️ Galerie / Datei<input type="file" accept="image/*" class="zF" hidden></label><span class="zFn hint"></span></div>
     <div class="zHint"></div><button class="btn sm zOk">Speichern</button>`}
-async function bestaetige(id,p){await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p||{},{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');quittiere(id,true)}
+async function bestaetige(id,p){await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p||{},{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');quittiere(id,true);const a=D.abl.data.liste.find(x=>x.id===id);if(a)staendeFuerZaehler(a.zaehler)}
 /* Rückmeldung ins Postfach: kräftiger Haken (übernommen) bzw. roter Blitz (verworfen) in der Mieter-App */
 async function quittiere(id,ok){
   const a=D.abl.data.liste.find(x=>x.id===id);if(!a||!a.postfach)return;
@@ -736,7 +747,7 @@ function bindZaehler(el,z,fertig){
         await putFile(DATEN,'eingang/'+name+'.jpg',await shrink(foto),'Zählerfoto '+nr);
         setStatus('Foto hochgeladen – der Vorschlag erscheint in wenigen Minuten auf dieser Karte.');return}
       if(foto){setStatus('Lade Foto hoch …');e.foto=`fotos/${datum.slice(0,4)}/${stamp()}_${nr}.jpg`;await putFile(DATEN,e.foto,await shrink(foto),'Zählerfoto '+nr)}
-      await saveD('abl',d=>d.liste.push(e),'Zählerstand '+nr);setStatus('Gespeichert');fertig();
+      await saveD('abl',d=>d.liste.push(e),'Zählerstand '+nr);staendeFuerZaehler(nr);setStatus('Gespeichert');fertig();
     }catch(x){setStatus('⚠︎ '+x.message)}
   };
 }
@@ -982,6 +993,17 @@ Die Kosten werden jeweils zu ${Math.round((st.heizung.grundanteil_heizung??.4)*1
 function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>z.wohnung===wid||z.ablesung_durch===wid)}
 function wName(w){const mv=D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von))[0];const basis=w.name.replace(/\s*\(.*\)\s*$/,'');return mv?`${basis} (${mv.name.trim().split(/\s+/).pop()})`:basis}
 function aktMieter(wid){const t=today();return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&m.von<=t&&(!m.bis||m.bis>=t)).pop()||D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis).pop()}
+/* Bestätigte Stände der Zähler einer Wohnung ins Postfach – nur aus der Mietzeit des aktuellen Mieters ±14 Tage */
+async function schreibeStaende(w){
+  const mv=pfMieter(w.id);if(!mv)return;
+  const a0=NK.dn(mv.von)-14,a1=mv.bis?NK.dn(mv.bis)+14:Infinity,z={};
+  for(const zz of zaehlerFuer(w.id))z[zz.nr]=D.abl.data.liste.filter(a=>a.zaehler===zz.nr&&a.status==='bestaetigt'&&NK.dn(a.datum)>=a0&&NK.dn(a.datum)<=a1)
+    .map(a=>{const x={datum:a.datum};for(const k of ['wert','ht','nt'])if(a[k]!=null)x[k]=a[k];return x}).sort((a,b)=>a.datum.localeCompare(b.datum));
+  const doc={mv:mv.id,aktualisiert:new Date().toISOString(),zaehler:z};
+  const ex=await fetch(capi(w.postfach,'staende.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
+  await putFile(w.postfach,'staende.json',enc(JSON.stringify(doc,null,1)),'Zählerstände für die Mieter-App',sha);
+}
+async function staendeFuerZaehler(nr){for(const w of D.stamm.data.wohnungen)if(zaehlerFuer(w.id).some(z=>z.nr===nr))try{await schreibeStaende(w)}catch(e){setStatus('⚠︎ Stände ins Postfach: '+e.message)}}
 async function writeInfo(w){
   const st=D.stamm.data,mv=pfMieter(w.id);
   const info={wohnung:w.id,mv:mv?mv.id:null,wohnungName:wName(w),name:mv?mv.name:'',haus:st.haus.name+', '+st.haus.ort,vermieter:st.haus.vermieter,
@@ -989,6 +1011,7 @@ async function writeInfo(w){
     aktualisiert:new Date().toISOString()};
   const ex=await fetch(capi(w.postfach,'info.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
   await putFile(w.postfach,'info.json',enc(JSON.stringify(info,null,1)),'Postfach-Info',sha);
+  await schreibeStaende(w);
 }
 
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
