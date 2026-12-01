@@ -296,7 +296,7 @@ const erfassungHTML=()=>`<div class="erf">
   <label class="btn gross">${ICON_CAM}<span>Neuen Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
   <label class="galerie">${ICON_BILD} Bild aus der Galerie wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
   <div class="eStatus"></div>
-  <p class="hint">Vor dem Foto eine <b>Taste am Zähler drücken</b>, damit das Display aufwacht. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
+  <p class="hint">Beim <b>Wärmemengenzähler</b> vor dem Foto ggf. den Knopf drücken, damit das Display aufwacht. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
   <div class="rgListe"><p class="hint">Lade …</p></div></div>`;
 /* Fotos ±7 Tage um heute; neueste Aufnahme je Zähler zählt. Ohne Zählerangabe ordnet die Quittung zu. */
 async function erfassungsStand(repo,zs){
@@ -385,7 +385,7 @@ async function renderMieter(){
   tabsMieter(M.neu); const m=$('#main');
   if(M.tab==='zaehler'){
     const zs=M.info.zaehler||[];
-    m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+
+    m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+
       sp({id:'nachr',titel:'Nachrichten',neu:M.neu||0,unter:'an und vom Vermieter',
         body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`});
     bindSp(m,{nachr:s=>{renderThread(cfg.postfach,'mieter',M.info.name||cfg.name).then(()=>{merkeGelesen(cfg.postfach,M.letzte||'');M.neu=0;tabsMieter(0);const rb=s.querySelector('.sp-head .rb');if(rb)rb.remove()})}});
@@ -611,7 +611,7 @@ async function vMieterSicht(wid){
   $('#main').innerHTML='<p class="hint">Lade …</p>';
   let info={};try{info=(await getJSON(w.postfach,'info.json')).data||{}}catch{}
   $('#main').innerHTML=`<div class="ansicht">👁 So sieht ${esc(vorname({name:info.name||(pfMieter(wid)||{}).name}))} die Zählererfassung · „${esc(kurz(wid))}“ erneut antippen zum Zurückkehren</div>`+
-    sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()});
+    sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()});
   V.offen.add('erf'+wid);$('#main .sp').classList.add('open');bindSp($('#main'));
   erfassung($('#main .erf'),{zaehler:info.zaehler||[],repo:w.postfach,von:'Vermieter'});
 }
