@@ -189,6 +189,9 @@ const NK = (() => {
         // das Gartenwasser steckt also schon in dessen Verbrauch.
         const v = verbrauchsAnteile(T, ['kaltwasser', 'warmwasser'], 'm³', 'Wasser');
         add(ka, T, v.anteile, v.text);
+      } else if (ka.schluessel === 'einheit') {
+        // je Wohnung gleich viel, innerhalb der Wohnung nach Tagen
+        add(ka, T, verteile(nutzer, T, n => n.tage), nutzer.map(n => `1 von ${new Set(nutzer.map(x => x.wohnung)).size} Wohnungen × ${n.tage} Tage`));
       } else if (ka.schluessel === 'direkt') {
         const an = nutzer.map(() => 0);
         for (const b of zugehoerig) {
