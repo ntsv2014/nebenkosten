@@ -351,7 +351,8 @@ async function erfassung(box,opts){
   const zeichne=async()=>{
     let s,staende={};
     try{[s,staende]=await Promise.all([erfassungsStand(opts.repo,zs),getJSON(opts.repo,'staende.json').then(r=>r.data||{}).catch(()=>({}))])}catch(e){stat.innerHTML=`<p class="warn">⚠︎ ${esc(e.message)}</p>`;return}
-    const erf=zs.filter(z=>{const e=s.zeilen.get(z.nr);return e&&e.st!=='wdh'}).length;
+    const aktuell=z=>{const rs=((staende.zaehler||{})[z.nr]||[]);return rs.some(a=>Math.abs(NK.dn(a.datum)-NK.dn(today()))<=TOL_M)};
+    const erf=zs.filter(z=>{const e=s.zeilen.get(z.nr);return e?e.st!=='wdh':aktuell(z)}).length;
     const meld=s.offen?['lauf',`<span class="spin"></span> ${s.offen===1?'Ein Foto wird':s.offen+' Fotos werden'} verarbeitet …`]
       :s.unklar?['wdh',`${BOLT} Ein Foto konnte keinem Zähler zugeordnet werden – bitte so fotografieren, dass Zählernummer und Stand zu sehen sind.`]
       :s.alleOk?['ok','Erfassung abgeschlossen – alle Zählerstände sind übernommen.']
@@ -361,7 +362,7 @@ async function erfassung(box,opts){
     const sitzung=s.anzahl>0;
     const fmt=(z,a)=>z.art==='heizstrom'?`HT ${num(a.ht??0,0)} · NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,z.einheit==='MWh'?3:2)} ${esc(z.einheit||'')}`;
     karten.innerHTML=zs.map(z=>{const e=s.zeilen.get(z.nr)||{st:'leer'},rs=((staende.zaehler||{})[z.nr]||[]).slice().sort((a,b)=>b.datum.localeCompare(a.datum)),l=rs[0];
-      const neu=e.st==='erfasst'||e.st==='ok';
+      const neu=e.st==='erfasst'||e.st==='ok'||(e.st!=='wdh'&&l&&Math.abs(NK.dn(l.datum)-NK.dn(today()))<=TOL_M);
       return sp({id:'mz'+z.nr,titel:esc(ohneEG(z.name))+(e.st==='wdh'?' '+BOLT:''),cls:sitzung&&!neu?'blass':'',
         unter:e.st==='wdh'?'Bitte noch einmal fotografieren':(e.st==='ok'||e.st==='leer')&&l?`${fmt(z,l)} am ${fd(l.datum)}`:e.stand?`${esc(e.stand)} am ${fd(e.datum)} · wird geprüft`:e.st!=='leer'?esc(e.text.replace(/^übernommen: /,'')):'noch kein Stand',
         body:`${e.st==='wdh'?`<div class="eMeld m-wdh" style="margin:0 0 10px">${esc(e.text)}</div>`:''}<p class="hint leer">Nr. ${esc(z.nr)}${z.art==='heizstrom'?' · Anzeige 1.8.1 (HT) und 1.8.2 (NT)':''}</p>
