@@ -308,7 +308,7 @@ const erfassungHTML=()=>`<div class="erf">
   <label class="btn gross">${ICON_CAM}<span>Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
   <label class="galerie">${ICON_BILD} Bild aus der Galerie wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
   <div class="eStatus"></div>
-  <p class="hint">Beim <b>Wärmemengenzähler</b> vor dem Foto ggf. den Knopf drücken, damit das Display aufwacht. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
+  <p class="hint">Beim <b>Wärmemengenzähler</b> ggf. den Knopf drücken, bis der Stand in <b>MWh ohne Datum</b> erscheint. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
 </div>`;
 /* Fotos ±7 Tage um heute; neueste Aufnahme je Zähler zählt. Ohne Zählerangabe ordnet die Quittung zu. */
 async function erfassungsStand(repo,zs){
