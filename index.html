@@ -290,6 +290,8 @@ const ICON_CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 const ICON_BILD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5"/></svg>';
 const BOLT='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg>';
 const MARK={leer:'',wdh:`<span class="mk" title="bitte noch einmal fotografieren">${BOLT}</span>`,erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
+const ohneEG=t=>String(t).replace(/\s*\bEG\d\b/g,'').trim();
+const kurz=wid=>{const m=pfMieter(wid)||{};return m.spitzname||(m.name?vorname(m):wid)};
 const erfassungHTML=()=>`<div class="erf">
   <label class="btn gross">${ICON_CAM}<span>Neuen Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
   <label class="galerie">${ICON_BILD} Bild aus der Galerie wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
@@ -337,7 +339,7 @@ async function erfassung(box,opts){
       :s.anzahl?['send',`${erf} von ${zs.length} Zählern erfasst`]:null;
     stat.innerHTML=meld?`<div class="eMeld m-${meld[0]}">${meld[1]}</div>`:'';
     liste.innerHTML=zs.map(z=>{const e=s.zeilen.get(z.nr)||{st:'leer'};
-      return `<div class="rgZ"><div class="rgT"><b>${esc(z.name)}</b> ${MARK[e.st]}
+      return `<div class="rgZ"><div class="rgT"><b>${esc(ohneEG(z.name))}</b> ${MARK[e.st]}
         <div class="hint">Nr. ${esc(z.nr)}${z.art==='heizstrom'?' · 1.8.1 und 1.8.2':''}</div>
         ${e.text?`<div class="hint ${e.st==='wdh'?'err':''}">${esc(e.text)}</div>`:''}</div></div>`}).join('')||'<p class="hint">Noch keine Zähler hinterlegt.</p>';
     clearTimeout(timer);if(s.offen&&runden++<20&&document.body.contains(box))timer=setTimeout(zeichne,30000);
@@ -371,7 +373,7 @@ const M={tab:'zaehler',info:null};
 async function startMieter(){
   const r=await getJSON(cfg.postfach,'info.json');
   M.info=r.data||{wohnung:cfg.wohnung,name:cfg.name,zaehler:[]};
-  $('#title').textContent=`Nebenkosten · ${M.info.wohnung||''}`;
+  $('#title').textContent='Nebenkosten Goethestraße 6';
   $('#tabs').innerHTML='';document.body.classList.add('vm');
   V.offen.add('erf');
   renderMieter();
@@ -402,7 +404,7 @@ async function renderMieter(){
     bindSp(m);$$('[data-p]').forEach(b=>b.onclick=()=>openDoc(cfg.postfach,b.dataset.p));
   } else {
     const zs=M.info.zaehler||[];
-    m.innerHTML=sp({id:'iw',titel:esc(M.info.name||cfg.name||'Ihre Wohnung'),unter:esc((M.info.wohnungName||M.info.wohnung||'').replace(/\s*\(.*\)$/,'')),
+    m.innerHTML=sp({id:'iw',titel:esc(M.info.name||cfg.name||'Ihre Wohnung'),unter:esc(M.info.haus||'Goethestraße 6'),
         body:`<table class="kv"><tr><td>Haus</td><td>${esc(M.info.haus||'Goethestraße 6, 34626 Neukirchen')}</td></tr><tr><td>Vermieter</td><td>${esc(M.info.vermieter||'')}</td></tr>
         <tr><td>Zähler</td><td>${zs.map(z=>esc(z.name)).join('<br>')||'–'}</td></tr></table>`})+
       sp({id:'ihilfe',titel:'So funktioniert die App',unter:'Zählerstände, Nachrichten, Abrechnung',
@@ -483,7 +485,7 @@ const vorschlaegeW=wid=>zaehlerFuer(wid).flatMap(z=>vorschlaegeZ(z.nr));
 function navV(){
   const st=D.stamm.data,bv=D.bel.data.liste.filter(b=>b.status==='vorschlag').length;
   const n=w=>vorschlaegeW(w.id).length+ungelesen(w);
-  knopfzeile([{t:'akt',label:'Aktuell',bdg:bv},...st.wohnungen.map(w=>({t:w.id,label:esc(w.id),bdg:n(w)})),
+  knopfzeile([{t:'akt',label:'Aktuell',bdg:bv},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
     {t:'kal',label:ICON_KAL,rund:1,title:'Abrechnungen'},{t:'haus',label:'i',rund:1,info:1,title:'Haus und App'}],V.tab,t=>{if(t===V.tab&&st.wohnungen.some(w=>w.id===t))V.mSicht=!V.mSicht;else V.mSicht=false;V.tab=t;renderV()});
 }
 function renderV(){
@@ -555,7 +557,7 @@ function gruppenStatus(zs,tage){
 }
 function zaehlerStandKarte(j){
   const st=D.stamm.data,zs=st.zaehler;
-  const gr=[...st.wohnungen.map(w=>({titel:w.id,e:'🏠',w:w.id,zs:zs.filter(z=>z.wohnung===w.id)})),
+  const gr=[...st.wohnungen.map(w=>({titel:kurz(w.id),e:'🏠',w:w.id,zs:zs.filter(z=>z.wohnung===w.id)})),
     {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
     {titel:'Hauptwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
   const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j));
@@ -608,7 +610,7 @@ async function vMieterSicht(wid){
   const w=D.stamm.data.wohnungen.find(x=>x.id===wid);
   $('#main').innerHTML='<p class="hint">Lade …</p>';
   let info={};try{info=(await getJSON(w.postfach,'info.json')).data||{}}catch{}
-  $('#main').innerHTML=`<div class="ansicht">👁 So sieht ${esc(vorname({name:info.name||(pfMieter(wid)||{}).name}))} die Zählererfassung · ${esc(wid)} erneut antippen zum Zurückkehren</div>`+
+  $('#main').innerHTML=`<div class="ansicht">👁 So sieht ${esc(vorname({name:info.name||(pfMieter(wid)||{}).name}))} die Zählererfassung · „${esc(kurz(wid))}“ erneut antippen zum Zurückkehren</div>`+
     sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()});
   V.offen.add('erf'+wid);$('#main .sp').classList.add('open');bindSp($('#main'));
   erfassung($('#main .erf'),{zaehler:info.zaehler||[],repo:w.postfach,von:'Vermieter'});
