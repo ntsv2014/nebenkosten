@@ -847,8 +847,9 @@ const KGRUPPEN=[['heizung','Heizstrom','#14532d'],['wasser','Wasser','#2f7fbf'],
 const gruppeVon=id=>({regenwasser:'wasser',wasser:'wasser',haftpflicht:'versicherung',versicherung:'versicherung',ista:'ista',ista_ohne:'ista',heizung:'heizung',grundsteuer:'grundsteuer',muell:'muell'}[id]||'sonst');
 function kostenJahre(){
   const jh=+today().slice(0,4),ab=D.stamm.data.belege_ab_jahr||2025,out=[];
-  for(const [j,v] of Object.entries(D.stamm.data.vergleich||{}))if(+j<ab){const g={};for(const [k,b] of Object.entries(v))if(typeof b==='number')g[gruppeVon(k)]=(g[gruppeVon(k)]||0)+b;out.push({j,g,quelle:v.quelle||'Vergleichswerte',prognose:false})}
-  for(let j=ab;j<=jh;j++){const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,`${j}-01-01`,`${j}-12-31`,{hochrechnen:j>=jh});const g={};
+  const vg=D.stamm.data.vergleich||{};
+  for(const [j,v] of Object.entries(vg))if(+j<jh){const g={};for(const [k,b] of Object.entries(v))if(typeof b==='number')g[gruppeVon(k)]=(g[gruppeVon(k)]||0)+b;out.push({j,g,quelle:v.quelle||'Vergleichswerte',prognose:false})}
+  for(let j=ab;j<=jh;j++){if(vg[j]&&j<jh)continue;const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,`${j}-01-01`,`${j}-12-31`,{hochrechnen:j>=jh});const g={};
     for(const k of r.kostenarten)g[gruppeVon(k.id)]=(g[gruppeVon(k.id)]||0)+k.betrag;out.push({j:String(j),g,quelle:j>=jh?'Prognose (App)':'App',prognose:j>=jh})}
   return out.sort((a,b)=>a.j.localeCompare(b.j));
 }
