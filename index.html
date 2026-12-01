@@ -859,8 +859,7 @@ function kostenDiagramm(){
   const W=340,H=210,L=8,B=28,T=18,bw=Math.min(56,(W-L*2)/js.length*0.6),gap=(W-L*2)/js.length;
   const y=v=>H-B-(H-B-T)*v/max;
   let bars='';js.forEach((x,i)=>{let v0=0;const cx=L+gap*i+gap/2;
-    for(const [k,,f] of KGRUPPEN){const v=x.g[k]||0;if(!v)continue;bars+=`<rect x="${cx-bw/2}" y="${y(v0+v)}" width="${bw}" height="${y(v0)-y(v0+v)}" fill="${f}"${x.prognose?' fill-opacity=".55"':''}><title>${x.j} · ${KGRUPPEN.find(g=>g[0]===k)[1]}: ${eur(v)}</title></rect>`;v0+=v}
-    if(x.prognose)bars+=`<rect x="${cx-bw/2}" y="${y(v0)}" width="${bw}" height="${y(0)-y(v0)}" fill="url(#schraff)" stroke="var(--hdr)" stroke-dasharray="4 3"/>`;
+    for(const [k,,f] of KGRUPPEN){const v=x.g[k]||0;if(!v)continue;bars+=`<rect x="${cx-bw/2}" y="${y(v0+v)}" width="${bw}" height="${y(v0)-y(v0+v)}" fill="${f}"${x.prognose?' fill-opacity=".45"':''}><title>${x.j} · ${KGRUPPEN.find(g=>g[0]===k)[1]}: ${eur(v)}</title></rect>`;v0+=v}
     bars+=`<text x="${cx}" y="${y(v0)-5}" text-anchor="middle" class="dv">${Math.round(v0).toLocaleString('de-DE')} €</text><text x="${cx}" y="${H-B+16}" text-anchor="middle" class="dj">${x.j}${x.prognose?'*':''}</text>`});
   const gen=KGRUPPEN.filter(([k])=>js.some(x=>x.g[k]));
   return sp({id:'kVergleich',titel:'Kosten im Vergleich',unter:`Gesamtkosten des Hauses ${js[0].j}–${js[js.length-1].j}`,
