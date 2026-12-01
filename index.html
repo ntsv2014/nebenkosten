@@ -101,9 +101,10 @@ main{padding-top:0}
 .rb{display:inline-block;background:#e30613;color:#fff;border-radius:99px;font:700 11px/18px system-ui,sans-serif;min-width:18px;height:18px;padding:0 5px;text-align:center;letter-spacing:0;text-transform:none}
 .sp:not(.open)>.sp-body{display:none}
 .sp-body{background:var(--card);padding:12px}.sp-body>*:first-child{margin-top:0}.sp-body>*:last-child{margin-bottom:0}
-.zr{float:right;border:0;background:var(--btn2);color:var(--fg);width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;margin:-4px -4px 6px 10px}
-.zr.on{background:var(--hdr);color:#fff}
-.zrF{clear:both;border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.zrF h4{margin:10px 0 2px;font-size:14px}
+.zr{flex:0 0 auto;border:0;background:rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:50%;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zr.on{background:#fff;color:var(--hdr)}
+.sp:not(.open)>.sp-head>.zr{display:none}
+.zrF{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.sp-body>.zrF:first-child{border-top:0;margin-top:0}.zrF h4{margin:10px 0 2px;font-size:14px}
 .frei{margin:0;flex:0 0 auto;background:#16a34a;border:1.5px solid #fff}
 .sp .tiles{padding:0}
 .sp.innen{margin:0 0 12px}
@@ -152,6 +153,9 @@ td.fz{width:40px;text-align:right;padding-right:0}
 .dsg{display:flex;border:1.5px solid var(--hdr);border-radius:999px;overflow:hidden}
 .dsg button{flex:1;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:9px 4px;cursor:pointer}
 .dsg button+button{border-left:1.5px solid var(--hdr)}.dsg button.on{background:var(--hdr);color:#fff}
+.lab{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--hdr)}
+.lab:after{content:"";flex:1;height:1.5px;background:currentColor;opacity:.35}
+@media (prefers-color-scheme:dark){.lab{color:#86efac}}
 </style>
 </head>
 <body>
@@ -432,7 +436,7 @@ async function renderMieter(){
     const zs=M.info.zaehler||[];
     m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+
       sp({id:'nachr',titel:'Nachrichten',neu:M.neu||0,unter:'an und vom Vermieter',
-        body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`})+'<div class="zKarten"></div>';
+        body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`})+'<div class="lab">Ihre Zähler</div><div class="zKarten"></div>';
     bindSp(m,{nachr:s=>{renderThread(cfg.postfach,'mieter',M.info.name||cfg.name).then(()=>{merkeGelesen(cfg.postfach,M.letzte||'');M.neu=0;tabsMieter(0);const rb=s.querySelector('.sp-head .rb');if(rb)rb.remove()})}});
     erfassung($('.erf'),{zaehler:zs,repo:cfg.postfach,von:M.info.name||cfg.name,karten:$('.zKarten')});
     if(M.neu==null){const ls=(await listDir(cfg.postfach,'nachrichten').catch(()=>[])).map(x=>x.name).filter(n=>/_vermieter\.json$/.test(n)).sort();
@@ -542,15 +546,15 @@ function renderV(){
 /* ---------- Karte ---------- */
 function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls=''}){
   const offen=V.offen.has(id);
-  return `<section class="sp${offen?' open':''}${cls?' '+cls:''}" data-sp="${esc(id)}"><div class="sp-head"><div class="sp-t"><h2>${titel}${neu?`<span class="rb">${neu}</span>`:''}</h2>${unter?`<div class="sp-u">${unter}</div>`:''}</div>${rechts}</div>
-    <div class="sp-body">${zahnrad?'<button class="zr" title="Bearbeiten">⚙︎</button>':''}${body}${zahnrad?`<div class="zrF" hidden>${zahnrad}</div>`:''}</div></section>`;
+  return `<section class="sp${offen?' open':''}${cls?' '+cls:''}" data-sp="${esc(id)}"><div class="sp-head"><div class="sp-t"><h2>${titel}${neu?`<span class="rb">${neu}</span>`:''}</h2>${unter?`<div class="sp-u">${unter}</div>`:''}</div>${rechts}${zahnrad?'<button class="zr" title="Bearbeiten" aria-label="Bearbeiten">⚙︎</button>':''}</div>
+    <div class="sp-body">${body}${zahnrad?`<div class="zrF" hidden>${zahnrad}</div>`:''}</div></section>`;
 }
 function bindSp(root=document,beimOeffnen={}){
   root.querySelectorAll('.sp').forEach(s=>{const id=s.dataset.sp;
     s.querySelector('.sp-head').onclick=e=>{if(e.target.closest('button,a,input,label,select'))return;
       s.classList.toggle('open');s.classList.contains('open')?V.offen.add(id):V.offen.delete(id);
       if(s.classList.contains('open')&&beimOeffnen[id])beimOeffnen[id](s)};
-    const zr=s.querySelector(':scope>.sp-body>.zr');if(zr)zr.onclick=()=>{const f=s.querySelector(':scope>.sp-body>.zrF');f.hidden=!f.hidden;zr.classList.toggle('on',!f.hidden);if(!f.hidden)f.scrollIntoView({behavior:'smooth',block:'nearest'})};
+    const zr=s.querySelector(':scope>.sp-head>.zr');if(zr)zr.onclick=()=>{const f=s.querySelector(':scope>.sp-body>.zrF');f.hidden=!f.hidden;zr.classList.toggle('on',!f.hidden);if(!f.hidden)f.scrollIntoView({behavior:'smooth',block:'nearest'})};
     if(s.classList.contains('open')&&beimOeffnen[id])beimOeffnen[id](s);
   });
 }
@@ -657,7 +661,7 @@ async function vMieterSicht(wid){
   $('#main').innerHTML='<p class="hint">Lade …</p>';
   let info={};try{info=(await getJSON(w.postfach,'info.json')).data||{}}catch{}
   $('#main').innerHTML=`<div class="ansicht">👁 So sieht ${esc(vorname({name:info.name||(pfMieter(wid)||{}).name}))} die Zählererfassung · „${esc(kurz(wid))}“ erneut antippen zum Zurückkehren</div>`+
-    sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+'<div class="zKarten"></div>';
+    sp({id:'erf'+wid,titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+'<div class="lab">Zähler</div><div class="zKarten"></div>';
   V.offen.add('erf'+wid);$('#main .sp').classList.add('open');bindSp($('#main'));
   erfassung($('#main .erf'),{zaehler:info.zaehler||[],repo:w.postfach,von:'Vermieter',karten:$('#main .zKarten')});
 }
