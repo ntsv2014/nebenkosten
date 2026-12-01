@@ -306,13 +306,13 @@ async function rundgang(box,opts){
   };
   datumEl.onchange=zeichne;await zeichne();
 }
-/* Stand je Zähler (nr|tarif) am Ablesedatum: neueste Aufnahme zählt; Quittung entscheidet über das Zeichen */
+/* Stand je Zähler (nr|tarif) um das Ablesedatum (±7 Tage): neueste Aufnahme zählt; Quittung entscheidet über das Zeichen */
 async function erfassungen(repo,datum){
   const m=new Map(),[ein,qu]=await Promise.all([listDir(repo,'eingang'),listDir(repo,'quittungen').catch(()=>[])]);
   const qset=new Set(qu.map(x=>x.name.replace(/\.json$/,'')));
   const ls=ein.filter(x=>/\.json$/.test(x.name)).sort((a,b)=>a.name.localeCompare(b.name));
   const metas=await Promise.all(ls.map(x=>getJSON(repo,x.path).then(r=>({b:x.name.replace(/\.json$/,''),...r.data})).catch(()=>null)));
-  const letzte=new Map();for(const me of metas)if(me&&me.datum===datum)letzte.set(me.zaehler+(me.tarif?'|'+me.tarif:''),me.b);
+  const letzte=new Map(),t0=NK.dn(datum);for(const me of metas)if(me&&me.datum&&Math.abs(NK.dn(me.datum)-t0)<=7)letzte.set(me.zaehler+(me.tarif?'|'+me.tarif:''),me.b);
   await Promise.all([...letzte].map(async([k,b])=>{
     let q=null;if(qset.has(b))q=(await getJSON(repo,'quittungen/'+b+'.json').catch(()=>({}))).data;
     const stand=q&&q.text?q.text.replace(/^[^:]*:\s*/,'').replace(/\s*Der Vermieter.*$/,'').replace(/\.$/,''):'';
@@ -385,7 +385,7 @@ async function renderMieter(){
         body:`<p class="leer"><b>Zählerstand:</b> Zum Jahresende (und bei Ein- oder Auszug) jeden Zähler fotografieren. Den Stand liest die App selbst aus.</p>
         <p class="zeichen">${MARK.wdh} bitte noch einmal fotografieren (Erfassung wiederholen)<br>${MARK.erfasst} erfasst, wird vom Vermieter geprüft<br>${MARK.ok} geprüft und übernommen</p>
         <p><b>Heizstrom:</b> Den Zähler nicht anleuchten – die Anzeige wechselt von selbst zwischen 1.8.1 (HT) und 1.8.2 (NT). Kurz warten und jeweils fotografieren.</p>
-        <p><b>Erfassung wiederholen:</b> Einfach erneut fotografieren – es zählt immer die neueste Aufnahme des gewählten Datums. Zähler ohne Zeichen sind noch nicht erfasst.</p>
+        <p><b>Erfassung wiederholen:</b> Einfach erneut fotografieren – es zählt immer die neueste Aufnahme. Fotos bis 7 Tage vor oder nach dem gewählten Datum zählen mit. Zähler ohne Zeichen sind noch nicht erfasst.</p>
         <p><b>Nachrichten:</b> Für Fragen an den Vermieter. Neue Antworten zeigt ein roter Punkt.</p>
         <p class="leer"><b>Abrechnung:</b> Hier liegt Ihre jährliche Nebenkostenabrechnung zum Ansehen, Drucken oder Speichern als PDF.</p>`})+
       installKarte()+
