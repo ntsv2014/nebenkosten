@@ -148,6 +148,10 @@ td.fz{width:40px;text-align:right;padding-right:0}
 @media (prefers-color-scheme:dark){.fBtn{color:#86efac}}
 .fGross{width:100%;border-radius:10px;display:block}
 .qu{font-size:11px;color:var(--mute)}
+.eMeld{text-align:center}
+.dsg{display:flex;border:1.5px solid var(--hdr);border-radius:999px;overflow:hidden}
+.dsg button{flex:1;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:9px 4px;cursor:pointer}
+.dsg button+button{border-left:1.5px solid var(--hdr)}.dsg button.on{background:var(--hdr);color:#fff}
 </style>
 </head>
 <body>
@@ -383,6 +387,20 @@ async function erfassung(box,opts){
   await zeichne();
 }
 
+/* Design: hell / dunkel / automatisch – schaltet die Dunkel-Regeln des Stylesheets um */
+const DESIGN='nk.design';
+function setzeDesign(w){
+  try{w?localStorage.setItem(DESIGN,w):(w=localStorage.getItem(DESIGN)||'auto')}catch{w=w||'auto'}
+  for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules}catch{continue}
+    for(const r of rs)if(r.media&&/prefers-color-scheme/.test(r.media.mediaText+(r.dataset||''))){
+      r._orig=r._orig||r.media.mediaText;const dunkel=/dark/.test(r._orig);
+      r.media.mediaText=w==='auto'?r._orig:((w==='dunkel')===dunkel?'all':'not all')}}
+  document.documentElement.dataset.design=w;
+  $$('.dsg button').forEach(b=>b.classList.toggle('on',b.dataset.d===w));
+}
+const designHTML=()=>`<div class="dsg">${[['hell','Hell'],['dunkel','Dunkel'],['auto','Automatisch']].map(([d,t])=>`<button data-d="${d}">${t}</button>`).join('')}</div>`;
+const designKarte=()=>sp({id:'idesign',titel:'Design',unter:{hell:'Hell',dunkel:'Dunkel',auto:'Automatisch (wie das Gerät)'}[document.documentElement.dataset.design||'auto'],body:designHTML()});
+function bindDesign(root){root.querySelectorAll('.dsg button').forEach(b=>b.onclick=()=>{setzeDesign(b.dataset.d);const u=b.closest('.sp').querySelector('.sp-u');if(u)u.textContent=b.textContent+(b.dataset.d==='auto'?' (wie das Gerät)':'')});setzeDesign()}
 const vorname=n=>String(n.name||n.von||'').replace(/^(Dr|Prof)\.\s*/g,'').split(/\s+/)[0];
 /* Als App installieren: Chrome (Android, Windows, Mac) direkt per Knopf, sonst Anleitung; iPhone über Safari */
 let installEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$$('.instGo').forEach(b=>b.hidden=false)});
@@ -403,7 +421,6 @@ async function startMieter(){
   M.info=r.data||{wohnung:cfg.wohnung,name:cfg.name,zaehler:[]};
   $('#title').textContent='Nebenkosten Goethestraße 6';
   $('#tabs').innerHTML='';document.body.classList.add('vm');
-  V.offen.add('erf');
   renderMieter();
 }
 function tabsMieter(neu){
@@ -413,9 +430,9 @@ async function renderMieter(){
   tabsMieter(M.neu); const m=$('#main');
   if(M.tab==='zaehler'){
     const zs=M.info.zaehler||[];
-    m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+'<div class="zKarten"></div>'+
+    m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+
       sp({id:'nachr',titel:'Nachrichten',neu:M.neu||0,unter:'an und vom Vermieter',
-        body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`});
+        body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`})+'<div class="zKarten"></div>';
     bindSp(m,{nachr:s=>{renderThread(cfg.postfach,'mieter',M.info.name||cfg.name).then(()=>{merkeGelesen(cfg.postfach,M.letzte||'');M.neu=0;tabsMieter(0);const rb=s.querySelector('.sp-head .rb');if(rb)rb.remove()})}});
     erfassung($('.erf'),{zaehler:zs,repo:cfg.postfach,von:M.info.name||cfg.name,karten:$('.zKarten')});
     if(M.neu==null){const ls=(await listDir(cfg.postfach,'nachrichten').catch(()=>[])).map(x=>x.name).filter(n=>/_vermieter\.json$/.test(n)).sort();
@@ -443,9 +460,10 @@ async function renderMieter(){
         <p><b>Nachrichten:</b> Für Fragen an den Vermieter. Neue Antworten zeigt ein roter Punkt.</p>
         <p class="leer"><b>Abrechnung:</b> Hier liegt Ihre jährliche Nebenkostenabrechnung zum Ansehen, Drucken oder Speichern als PDF.</p>`})+
       installKarte()+
+      designKarte()+
       sp({id:'igeraet',titel:'Dieses Gerät',unter:'angemeldet',
         body:`<p class="hint leer">Ihre Fotos und Nachrichten liegen in einem eigenen, privaten Postfach, das nur Sie und der Vermieter sehen.</p><div class="knoepfe"><button class="btn sm sec" id="lo">Abmelden</button></div>`});
-    bindSp(m);bindInstall(m);$('#lo').onclick=logout;
+    bindSp(m);bindInstall(m);bindDesign(m);$('#lo').onclick=logout;
   }
 }
 async function openDoc(repo,path){
@@ -875,12 +893,13 @@ function vHaus(){
       <p><span class="lg fehlt"></span><b>Rot – überfällig:</b> Beleg eines abgelaufenen Jahres fehlt bzw. Ablesung mehr als 7 Tage nach dem Stichtag nicht da.</p>
       <p><b>Zählerstände:</b> Abgelesen wird bei jeder Übergabe und zum Jahresende – Heizstrom und Hauptwasser bei jedem Mieterwechsel im Haus; beide stehen im Ableseprogramm von EG2. Ein Stand zählt, wenn er bis 7 Tage davor oder danach erfasst wurde; danach erscheint „⚠︎ Ablesung überfällig“.</p>
       <p class="leer"><b>Freigeben:</b> erscheint im Kopf einer Zählerkarte, wenn der neue Stand zum letzten Stand und zum Verbrauch im gleichen Zeitraum der Vorjahre passt. Sonst die Karte öffnen und prüfen.</p>`})+
+    designKarte()+
     sp({id:'hGeraet',titel:'Dieses Gerät',unter:'angemeldet als Vermieter',
       body:`${installHTML(true)}<div class="knoepfe"><button class="btn sm sec" id="vqr">Schlüssel auf anderes Gerät übertragen</button><button class="btn sm sec" id="lo">Abmelden</button></div><div id="vqrOut"></div>`})+
     sp({id:'hApp',titel:'App-Verwaltung',unter:'Auslesen, Stammdaten',
       body:`<p class="hint leer">Fotos und Unterlagen werden automatisch ausgelesen. Falls etwas hängt:</p><div class="knoepfe"><button class="btn sm sec" id="impGo">Auslesen jetzt starten</button></div>`,
       zahnrad:`<h4>Stammdaten (JSON)</h4><textarea id="js" style="min-height:300px;font:12px monospace">${esc(JSON.stringify(st,null,1))}</textarea><button class="btn sm" id="jsOk">Speichern</button>`});
-  bindSp($('#main'));bindInstall($('#main'));
+  bindSp($('#main'));bindInstall($('#main'));bindDesign($('#main'));
   $$('.zg').forEach(el=>bindMieter(el,st.wohnungen.find(w=>w.id===el.dataset.zw)));
   $('#lo').onclick=logout;
   $('#vqr').onclick=()=>{const link=location.origin+location.pathname+'#vschluessel='+btoa(cfg.token);const o=$('#vqrOut');
@@ -1069,6 +1088,7 @@ async function boot(){
     renderSetup((/: 401/.test(m)?'Der Schlüssel wird von GitHub nicht erkannt (ungültig, abgelaufen oder unvollständig eingefügt).':/: 403/.test(m)?'Der Schlüssel ist gültig, darf aber nicht auf die Daten zugreifen (Repos oder „Contents“-Recht fehlen).':'')+' Technisch: '+m);
   }
 }
+try{setzeDesign()}catch(e){}
 (async()=>{
   const vm=location.hash.match(/vschluessel=([A-Za-z0-9+/=_-]+)/);
   if(vm){let t='';try{t=atob(vm[1])}catch{}history.replaceState(null,'',location.pathname);
