@@ -124,7 +124,7 @@ main{padding-top:0}
 .sp .sp.sep{margin:0 -12px;border:0;border-radius:0}.sp-body>.zrF.oben{border-top:0;margin:0 0 14px;padding-top:0}.sp-body>.zrF.oben[hidden]+.sp.sep{margin-top:-12px;border-top:1px solid rgba(255,255,255,.25)}.sp-body>.zrF.oben h4.zN{margin-top:0}.sp-body>.zrF.oben:not([hidden])+.sp.sep{border-radius:0}
 .sp-body>.sp.sep:first-child{margin-top:-12px;border-top:1px solid rgba(255,255,255,.25)}.sp-body>.sp.sep:last-child{margin-bottom:-12px}.sp.sep+.sp.sep{border-top:1px solid rgba(255,255,255,.25)}.sp.sep>.sp-body{padding:12px}
 .tile.st-neu{border-style:dashed;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center}
-.ztile{min-height:96px}.tile .rb{margin-left:4px;vertical-align:1px}
+.ztile{min-height:96px}.ztile.sel{box-shadow:0 0 0 3px var(--hdr) inset}.tiles+.sp.sep{margin-top:12px!important;border-top:0}.tile .rb{margin-left:4px;vertical-align:1px}
 .zl{display:block;font-size:12px;font-weight:600;margin-top:2px}.z-ok{color:#16a34a}.z-fehlt{color:#dc2626}.z-jetzt{color:#d97706}.z-spaeter{color:var(--mute)}
 .item.vs{margin-bottom:10px}.hint.ok{color:#16a34a}
 h3.zw{font-size:15px;margin:14px 0 6px}.item.nz{margin-top:12px}.item.nz h3{margin-top:0}.item.zg{margin-top:10px}
@@ -561,7 +561,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v83';
+const APPV='nebenkosten-v84';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -652,7 +652,10 @@ function vAktuell(){
   bindSp($('#main'));bindBelegVorschlaege();bindBelegKacheln();
   $$('.uzGo').forEach(b=>b.onclick=()=>unbekanntDialog(b.dataset.id));
   const uz=unzugeordnet().find(a=>!V.uzGezeigt.has(a.id));if(uz){V.uzGezeigt.add(uz.id);unbekanntDialog(uz.id)}
-  $$('.ztile').forEach(t=>t.onclick=()=>{if(t.dataset.w){V.tab=t.dataset.w;renderV();scrollTo(0,0)}else hauptzaehlerDialog()});
+  $$('.ztile').forEach(t=>t.onclick=()=>{
+    if(t.dataset.z){V.zInline=V.zInline===t.dataset.z?null:t.dataset.z;V.zu.delete('z'+t.dataset.z);const y=scrollY;renderV();scrollTo(0,y);return}
+    if(t.dataset.w){const w=t.dataset.w;V.tab=w;V.offen.add('zk'+w);renderV();requestAnimationFrame(()=>{const k=$(`#main [data-sp="zk${w}"]`);if(k){k.scrollIntoView();scrollBy(0,-($('header').offsetHeight+($('#vnav')||{offsetHeight:0}).offsetHeight+8))}})}});
+  const zi=$('#main [data-sp^="zst"] .sp.sep[data-nr]');if(zi)bindZaehler(zi,D.stamm.data.zaehler.find(z=>z.nr===zi.dataset.nr),renderV);
 }
 /* Stichtage (Ablesung ±7 Tage): Beginn der eigenen Abrechnung, Übergaben, Jahresende – je Wohnung */
 const TOL=7;
@@ -694,13 +697,13 @@ function gruppenStatus(zs,tage){
 function zaehlerStandKarte(j){
   const st=D.stamm.data,zs=st.zaehler.filter(aktivZ);
   const gr=[...st.wohnungen.map(w=>({titel:kurz(w.id),e:'🏠',w:w.id,zs:zs.filter(z=>z.wohnung===w.id)})),
-    {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
-    {titel:'Haupt\u00adwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
+    {titel:'Heizstrom',e:'⚡',haus:1,w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
+    {titel:'Haupt\u00adwasser',e:'💧',haus:1,w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
   const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j,g.zs.some(z=>z.art==='heizstrom')));
         return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'':'offen'}};
   const neu=g=>g.zs.reduce((s,z)=>s+vorschlaegeZ(z.nr).length,0);
   return sp({id:'zst'+j,titel:'Zählerstände '+j,unter:`Ablesung ±${TOL} Tage um die Stichtage`,
-    body:`<div class="tiles k4">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>`});
+    body:`<div class="tiles k4">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}${g.haus&&V.zInline===g.zs[0].nr?' sel':''}" ${g.haus?`data-z="${esc(g.zs[0].nr)}"`:`data-w="${g.w||''}"`}><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>${(()=>{const z=V.zInline&&zs.find(z=>z.nr===V.zInline);return z?zaehlerKarte(z,null,true):''})()}`});
 }
 function hauptzaehlerDialog(){
   const z=D.stamm.data.zaehler.find(z=>z.art==='hauptwasser'&&aktivZ(z));if(!z)return;
@@ -804,7 +807,7 @@ function plausibel(a){
           if(mit>0&&(rate>mit*2.5||rate<mit/2.5))hin.push(`Verbrauch ${num(rate*tage,2)} ${z.einheit||''}${f!=='wert'?' '+f.toUpperCase():''} seit ${fd(p.letzter.datum)} – in den Vorjahren im gleichen Zeitraum ca. ${num(mit*tage,2)}.`)}}}}
   return {ok:!hin.length,hin};
 }
-function zaehlerKarte(z,wid){
+function zaehlerKarte(z,wid,mitZahnrad=false){
   const abl=D.abl.data.liste,vs=vorschlaegeZ(z.nr);
   const rs=abl.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen'&&a.status!=='vorschlag').sort((a,b)=>b.datum.localeCompare(a.datum));
   const l=rs[0],ht=z.art==='heizstrom',ue=ueberfaellig(z,z.wohnung||null);
@@ -813,7 +816,7 @@ function zaehlerKarte(z,wid){
   return sp({id:'z'+z.nr,titel:esc(ohneW(z.name,wid)),neu:vs.length,
     unter:(ue.length?`<span class="wh">⚠︎ Ablesung zum ${ue.map(x=>fd(x.d)).join(', ')} fehlt</span><br>`:'')+(l?`${stand(l)} am ${fd(l.datum)}`:'noch kein Stand'),
     rechts:frei?`<button class="btn sm frei" data-frei="${esc(z.nr)}" title="Werte passen zu den Vorjahren">Freigeben</button>`:'',
-    body:zaehlerBody(z),cls:'sep',auf:true}).replace('<section ',`<section data-nr="${esc(z.nr)}" `);
+    body:zaehlerBody(z),cls:'sep',auf:true,zahnrad:mitZahnrad?zaehlerForm(z):''}).replace('<section ',`<section data-nr="${esc(z.nr)}" `);
 }
 function zaehlerBody(z){
   const abl=D.abl.data.liste,ht=z.art==='heizstrom',abgel=z.eichfrist&&z.eichfrist<today();
