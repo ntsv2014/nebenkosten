@@ -558,10 +558,17 @@ async function startVermieter(){
   $('#hRef').onclick=aktualisieren;
   renderV(); ladeNachrichten();
 }
+/* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
+const APPV='nebenkosten-v79';
+async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
+  if(!v||v===APPV)return false;
+  try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
+  setStatus('Neue App-Version – wird geladen …');setTimeout(()=>location.reload(),700);return true}catch{return false}}
 async function aktualisieren(){
   const b=$('#hRef');b.classList.add('dreht');
+  if(await neueVersion())return;
   dispatchImport().catch(()=>{});
-  try{await loadAll();await ladeNachrichten(true);renderV()}catch(e){setStatus('⚠︎ '+e.message)}
+  try{await loadAll();await ladeNachrichten(true);renderV();setStatus('Aktualisiert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' · neue Fotos und Belege werden ausgelesen')}catch(e){setStatus('⚠︎ '+e.message)}
   b.classList.remove('dreht');
   setTimeout(async()=>{try{await loadAll();await ladeNachrichten(true);renderV()}catch{}},90000);
 }
@@ -1375,6 +1382,8 @@ try{setzeDesign()}catch(e){}
   boot();
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Beim Start und beim Zurückkehren in die App nach einer neuen Version sehen (Vermieter und Mieter) */
+if(location.protocol==='https:'){neueVersion();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')neueVersion()})}
 </script>
 </body>
 </html>
