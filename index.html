@@ -156,7 +156,7 @@ table.kv td:first-child{color:var(--mute);width:34%}
 @media (prefers-color-scheme:dark){.sp.blass,.sp.blass>.sp-head{border-color:#2a332d;background:#232a25;color:#8fa396}}
 .zKarten{margin-top:0}
 
-table.zT tr{height:42px}table.zT td.n,table.zT th.n{padding-left:16px!important;padding-right:6px!important}table.zT td.fz{padding-left:10px}sup.st{color:var(--mute);font-size:.8em;margin-left:1px}p.fn{margin:4px 0 0;font-size:12.5px}table.zT td{height:42px;padding-top:0!important;padding-bottom:0!important;vertical-align:middle!important;line-height:20px}table.zT td.fz .fBtn{display:flex;height:28px;margin:0 auto}table.zT td.fz .qu{line-height:20px}table.zT td>.pill{vertical-align:middle}table.zT .wx{vertical-align:middle;margin-top:-2px}
+table.zT tr{height:42px}table.zT td.n,table.zT th.n{padding-left:16px!important;padding-right:6px!important}table.zT td.fz{padding-left:10px}sup.st{color:var(--mute);font-size:.8em;margin-left:1px}p.fn{margin:4px 0 0;font-size:12.5px}table.zT td{height:42px;padding-top:0!important;padding-bottom:0!important;vertical-align:middle!important;line-height:20px}table.zT td.fz .fBtn{display:flex;height:28px;margin:0 auto;color:var(--mute)}table.zT td.fz .qu{line-height:20px}table.zT td>.pill{vertical-align:middle}table.zT .wx{vertical-align:middle;margin-top:-2px}
 td.fz{width:46px;text-align:center;vertical-align:middle;padding:2px 0}td.fz .fBtn{margin:0 auto}td.fz .qu{display:block;text-align:center}
 .fBtn{border:0;background:transparent;color:var(--hdr);width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;padding:0}
 .fBtn svg{width:20px;height:20px}.fBtn:active{background:var(--hl)}
@@ -559,7 +559,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v79';
+const APPV='nebenkosten-v80';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
