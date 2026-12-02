@@ -78,8 +78,12 @@ details.jahr.akt{border-color:var(--hdr)}details.jahr.akt>summary{background:var
 .sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .sheet .item{background:var(--card)}
 .bk{border:2px solid var(--hdr);border-radius:12px;overflow:hidden;margin-top:12px}.bk:first-of-type{margin-top:4px}
-.bk-h{display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;padding:8px 12px;font-weight:700;font-size:14px}.bk-t{flex:1;min-width:0;overflow-wrap:anywhere}
-.bk-h a{color:#fff;display:flex}.bk-b{background:var(--card);padding:4px 12px 12px}
+.bk-h{display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;padding:8px 12px;font-weight:700;font-size:14px}.bk-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-h a{color:#fff;display:flex}.bk-b{background:var(--card);padding:10px 12px 12px}.bk-b label{text-align:left}
+.bk-b input,.bk-b select,.bk-b textarea{text-align:left;text-align-last:left}.bk-b .fN{margin-top:10px}
+.bk-b textarea.fT{font-size:14px;line-height:1.35;resize:none;overflow:hidden;min-height:0}
+select.fK{-webkit-appearance:none;appearance:none;background-image:none;padding-right:9px;font-weight:600}
+.ib2{display:inline-flex;align-items:center;justify-content:center;padding:6px 10px}.ib2 svg{margin:0}.mNeu{display:inline-flex;align-items:center}
 .bk-k{align-items:center}.bk-r{margin-left:auto;display:flex;gap:6px}
 .ik{display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;border-radius:8px;background:var(--btn2);cursor:pointer}
 
@@ -158,9 +162,13 @@ td.fz{width:46px;text-align:center;vertical-align:middle;padding:2px 0}td.fz .fB
 @media (prefers-color-scheme:dark){.fBtn{color:#86efac}}
 .fGross{width:100%;border-radius:10px;display:block}
 .qu{font-size:11px;color:var(--mute)}
-.btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:5px}.zWahl .btn{display:inline-flex;align-items:center}
-input[type=date]{position:relative;padding-left:8px;padding-right:12px;min-width:0}
-input[type=date]::-webkit-calendar-picker-indicator{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 9.5h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center/18px 18px no-repeat;color:transparent;opacity:1;width:20px;height:20px;margin:0 2px 0 6px;padding:0;cursor:pointer}
+.btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:5px}
+.zWahl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px!important}.zWahl .btn{display:flex;align-items:center;justify-content:center;padding:11px 4px;font-size:15px}
+.sp-body>table+.zrF{border-top:0;margin-top:4px}.zrF h4.zN{margin:14px 0 0}
+input[type=date]{position:relative;min-width:0;text-align:left;cursor:pointer}
+input[type=date]::-webkit-calendar-picker-indicator{display:none}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+input.altIcon::-webkit-calendar-picker-indicator{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 9.5h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center/18px 18px no-repeat;color:transparent;opacity:1;width:20px;height:20px;margin:0 2px 0 6px;padding:0;cursor:pointer}
 input[type=date]::-webkit-inner-spin-button{display:none}
 .eMeld{text-align:center}
 .dsg{display:flex;border:1.5px solid var(--hdr);border-radius:999px;overflow:hidden}
@@ -181,6 +189,8 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 .sp.innen .abrZ{padding:0;border:0}.abrT{flex:1;min-width:0;font-size:14px}
 .abrMv{font-weight:700;font-size:13px;margin:6px 0 0}
 .pill.p-offen{background:#fee2e2;color:#991b1b}.pill.p-ok{background:#dcfce7;color:#166534}
+.abschl{display:flex;align-items:center;justify-content:center;margin:8px 0 2px}.abschl svg{flex:0 0 auto}
+table.vsT td{vertical-align:top;font-size:13px;padding:7px 2px}.vsN{display:flex;gap:8px;font-size:12.5px;white-space:nowrap}.vsN span{color:var(--mute);width:64px;flex:0 0 64px;overflow:hidden;text-overflow:ellipsis}span.ok{color:var(--ok)}span.err{color:var(--err)}
 .frM{margin-bottom:10px}.frM .abrZ{margin-top:6px}
 </style>
 </head>
@@ -207,6 +217,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=x=>(x==null||isNaN(x))?'–':Number(x).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const num=(x,d=2)=>Number(x).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+/* Datumsfelder: Kalender öffnet beim Antippen des Feldes (ohne Symbol) */
+document.addEventListener('click',e=>{const i=e.target.closest&&e.target.closest('input[type=date]');if(i&&i.showPicker)try{i.showPicker()}catch{}});
 const pnum=s=>{s=String(s||'').trim().replace(/\s/g,'');if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isNaN(v)?null:v};
 const fd=NK.fmtD, today=()=>new Date().toLocaleDateString('sv-SE');
 const setStatus=t=>{$('#status').textContent=t||''};
@@ -342,6 +354,7 @@ function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.remove
 const ICON_CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7.5 6.5H4.5A1.5 1.5 0 0 0 3 8v10a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V8a1.5 1.5 0 0 0-1.5-1.5h-3z"/><circle cx="12" cy="12.75" r="3.5"/></svg>';
 const ICON_CLIP='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg>';
 const ICON_STIFT='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
+const ICON_PLUS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
 const ICON_BILD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5"/></svg>';
 const BOLT='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg>';
 const MARK={leer:'',wdh:`<span class="mk" title="bitte noch einmal fotografieren">${BOLT}</span>`,erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
@@ -659,11 +672,11 @@ function modal(titel,inhalt,beimSchliessen){
   return m;
 }
 /* Belege eines Jahres als Karte mit Kategorie-Kacheln */
-function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j}={}){
+function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j,kurz=false}={}){
   const jh=+today().slice(0,4);
   const ks=KAT.map(k=>({k,...katStatus(k,j)}));
   const pflicht=ks.filter(x=>!x.k.optional),fertig=pflicht.filter(x=>['ok','zaehler'].includes(x.st)).length;
-  return sp({id,titel,unter:`01.01.–31.12.${j} · ${+j>jh?'beginnt':+j<jh?'abgeschlossen':'laufend'} · ${fertig} von ${pflicht.length} vollständig`,
+  return sp({id,titel,unter:`${kurz?'':`01.01.–31.12.${j} · `}${+j>jh?'beginnt':+j<jh?'abgeschlossen':'laufend'} · ${fertig} von ${pflicht.length} vollständig`,
     body:`<div class="tiles k4">${ks.map(x=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
         <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${x.k.optional?(x.bs.length?x.bs.length+(x.bs.length>1?' Belege':' Beleg'):'leer'):STTXT[x.st].filter(Boolean).join(' ')}</span></button>`).join('')}
       <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage<span class="sx">hochladen</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
@@ -672,6 +685,7 @@ function bindBelegKacheln(root=document){
   root.querySelectorAll('.tile[data-k]').forEach(t=>t.onclick=()=>katDialog(KAT.find(k=>k.id===t.dataset.k),t.dataset.j));
   root.querySelectorAll('.bFile').forEach(i=>i.onchange=e=>{const f=e.target.files[0];if(f)ladeZumAuslesen(f)});
 }
+const ohneJahr=t=>String(t).replace(/\s*\b(19|20)\d\d\b(?=\s|$|[\s–-]|\))/g,'').replace(/\s+([–-])\s+/g,' $1 ').replace(/^\s*[–-]\s*|\s*[–-]\s*$/g,'').replace(/\(\s*\)/g,'').replace(/\s{2,}/g,' ').trim();
 const belegVorschlagHTML=b=>`<div class="item bv" data-bid="${esc(b.id)}"><b>${esc(b.dateiname||b.text)}</b> ${b.datei?`· <a href="#" class="bvOpen">${ICON_CLIP} öffnen</a>`:''}
   ${b.claude?`<p class="hint">Erkannt: ${esc(b.claude)}</p>`:''}${belegFelder(b)}
   <div class="knoepfe"><button class="btn sm bvOk">Übernehmen</button><button class="btn sm sec bvNo">Verwerfen</button></div></div>`;
@@ -774,8 +788,8 @@ function zaehlerBody(z){
       ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
 }
 function zaehlerForm(z){const ht=z.art==='heizstrom';
-  return `<h4>Neuen Zählerstand übermitteln</h4>
-    <div class="knoepfe zWahl" style="margin-top:0"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="zF" hidden></label><button class="btn sm sec zMan">${ICON_STIFT}Manuell</button></div>
+  return `<h4 class="zN">Neuen Zählerstand übermitteln</h4>
+    <div class="knoepfe zWahl"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="zF" hidden></label><button class="btn sm sec zMan">${ICON_STIFT}Manuell</button></div>
     <div class="zEin" hidden><p class="zFn hint"></p>
     <div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
     <div class="zWerte" hidden>${ht?'<div class="row"><div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div></div>':`<label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal">`}</div></div>
@@ -857,21 +871,27 @@ function bindMieter(el,w){
 
 /* ---------- Abrechnungen je Mietverhältnis (ista-PDFs und eigene PDFs) ---------- */
 const alleAbr=()=>D.stamm.data.mietverhaeltnisse.flatMap(m=>(m.abrechnungen||[]).map((a,i)=>({...a,mv:m,i})));
-const abrStatus=a=>a.ergebnis==null?'':a.ausgeglichen==='entfaellt'?'entfällt':a.ausgeglichen?'ausgeglichen'+(typeof a.ausgeglichen==='string'?' am '+fd(a.ausgeglichen):''):'offen';
-function abrZeile(a){const g=a.ergebnis==null?'':a.ergebnis<0?`Guthaben ${eur(-a.ergebnis)}`:`Nachzahlung ${eur(a.ergebnis)}`;
-  const st=abrStatus(a);
-  return `<div class="abrZ" data-mv="${a.mv.id}" data-i="${a.i}"><div class="abrT"><b>${a.von.slice(0,4)===a.bis.slice(0,4)&&a.von.endsWith('01-01')&&a.bis.endsWith('12-31')?a.jahr:fd(a.von)+'–'+fd(a.bis)}</b> <span class="hint">${esc(a.quelle==='app'?'App':a.quelle)}</span><br>
-    <span>Kosten ${eur(a.kosten)}${g?' · '+g:''}</span>${st?` <span class="pill ${st==='offen'?'p-offen':'p-ok'}">${st}</span>`:''}</div>
-    ${a.datei?`<button class="fBtn pdfB" data-pdf="${esc(a.datei)}" title="PDF öffnen">${ICON_PDF}</button>`:''}
-    ${a.ergebnis!=null&&!a.ausgeglichen?`<button class="btn sm sec ausgl">ausgeglichen</button>`:''}</div>`}
+const abrStatus=a=>a.ausgeglichen?'abgeschlossen':a.ergebnis!=null?'offen':'';
+const abrTitel=a=>a.von.slice(0,4)===a.bis.slice(0,4)&&a.von.endsWith('01-01')&&a.bis.endsWith('12-31')?String(a.jahr):fd(a.von)+'–'+fd(a.bis);
+function abrZeile(a,mitJahr=true){const g=a.ergebnis==null?'':a.ergebnis<0?`Guthaben ${eur(-a.ergebnis)}`:`Nachzahlung ${eur(a.ergebnis)}`;
+  return `<div class="abrZ" data-mv="${a.mv.id}" data-i="${a.i}"><div class="abrT">${mitJahr?`<b>${abrTitel(a)}</b> `:''}<span class="hint">${esc(a.quelle==='app'?'eigene Abrechnung':'Abrechnung '+a.quelle)}</span><br>
+    <span>Kosten ${eur(a.kosten)}${g?' · '+g:''}</span>${mitJahr&&abrStatus(a)?` · <span class="${a.ausgeglichen?'ok':'err'}">${abrStatus(a)}</span>`:''}</div>
+    ${a.datei?`<button class="fBtn pdfB" data-pdf="${esc(a.datei)}" title="Abrechnung (PDF) öffnen">${ICON_PDF}</button>`:''}
+    ${a.nachweis?`<button class="fBtn nwB" data-nw="${esc(a.nachweis)}" title="Zahlungsnachweis ansehen">${ICON_BELEG}</button>`:''}</div>
+    ${a.ergebnis!=null&&!a.ausgeglichen?`<label class="btn sm abschl">${ICON_CLIP}Abschließen – Nachweis der ${a.ergebnis<0?'Überweisung':'Zahlung'} hochladen<input type="file" accept="image/*,application/pdf" class="abschlF" hidden></label>`:''}`}
 function bindAbr(root){
-  root.querySelectorAll('.pdfB').forEach(b=>b.onclick=async()=>{try{setStatus('Lade PDF …');const bl=await getRaw(DATEN,b.dataset.pdf);setStatus('');
-    const u=URL.createObjectURL(new Blob([bl],{type:'application/pdf'}));const l=document.createElement('a');l.href=u;l.download=b.dataset.pdf.split('/').pop();l.target='_blank';document.body.appendChild(l);l.click();l.remove()}catch(e){setStatus('⚠︎ '+e.message)}});
-  root.querySelectorAll('.ausgl').forEach(b=>b.onclick=async()=>{const z=b.closest('.abrZ'),mv=z.dataset.mv,i=+z.dataset.i;
-    const d=prompt('Ausgeglichen am (TT.MM.JJJJ) – oder „entfällt“ eingeben:',NK.fmtD(today()));if(d==null)return;
-    let v=d.trim().toLowerCase().startsWith('entf')?'entfaellt':(d.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)||[]).length?d.replace(/(\d{1,2})\.(\d{1,2})\.(\d{4})/,(x,t,m,j)=>`${j}-${m.padStart(2,'0')}-${t.padStart(2,'0')}`):true;
-    try{await saveD('stamm',st=>{st.mietverhaeltnisse.find(m=>m.id===mv).abrechnungen[i].ausgeglichen=v},'Abrechnung ausgeglichen');renderV()}catch(e){setStatus('⚠︎ '+e.message)}});
+  const zeige=async(pfad,typ)=>{try{setStatus('Lade …');const bl=await getRaw(DATEN,pfad);setStatus('');
+    const u=URL.createObjectURL(new Blob([bl],{type:typ||(/\.pdf$/i.test(pfad)?'application/pdf':'image/jpeg')}));const l=document.createElement('a');l.href=u;l.download=pfad.split('/').pop();l.target='_blank';document.body.appendChild(l);l.click();l.remove()}catch(e){setStatus('⚠︎ '+e.message)}};
+  root.querySelectorAll('.pdfB').forEach(b=>b.onclick=()=>zeige(b.dataset.pdf,'application/pdf'));
+  root.querySelectorAll('.nwB').forEach(b=>b.onclick=()=>zeige(b.dataset.nw));
+  root.querySelectorAll('.abschlF').forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+    const z=inp.closest('.abschl').previousElementSibling,mv=z.dataset.mv,i=+z.dataset.i,a=D.stamm.data.mietverhaeltnisse.find(m=>m.id===mv).abrechnungen[i];
+    if(!confirm(`Abrechnung ${abrTitel({...a})} mit „${f.name}“ als Nachweis abschließen?`))return;
+    try{setStatus('Lade Nachweis hoch …');const img=/^image\//.test(f.type),pfad=`abrechnungen/${mv}/${a.jahr||a.von.slice(0,4)}_Zahlungsnachweis_${stamp()}.${img?'jpg':'pdf'}`;
+      await putFile(DATEN,pfad,img?await shrink(f,2000):new Uint8Array(await f.arrayBuffer()),'Zahlungsnachweis');
+      await saveD('stamm',st=>{const x=st.mietverhaeltnisse.find(m=>m.id===mv).abrechnungen[i];x.ausgeglichen=today();x.nachweis=pfad},'Abrechnung abgeschlossen');setStatus('Abgeschlossen');renderV()}catch(e){setStatus('⚠︎ '+e.message)}});
 }
+const ICON_BELEG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>';
 const ICON_PDF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M8.5 16.5h7M8.5 13h7"/></svg>';
 /* Eigene Abrechnung als PDF speichern (in der App) und herunterladen */
 async function abrechnungAlsPDF(r,n,laden=true){
@@ -893,20 +913,20 @@ async function abrechnungAlsPDF(r,n,laden=true){
 }
 function abrechnungenKarte(mv){
   const ab=(mv.abrechnungen||[]).map((a,i)=>({...a,mv,i})).sort((a,b)=>b.von.localeCompare(a.von));
-  const offen=ab.filter(a=>a.ergebnis!=null&&!a.ausgeglichen).length;
+  const offen=ab.filter(a=>abrStatus(a)==='offen').length;
   return sp({id:'ab'+mv.id,titel:'Abrechnungen',neu:offen,unter:ab.length?`${ab.length} gespeichert${offen?` · ${offen} offen`:''}`:'noch keine gespeichert',
-    body:ab.length?ab.map(a=>sp({id:'ab'+mv.id+'_'+a.i,titel:'Abrechnung '+(a.von.endsWith('01-01')&&a.bis.endsWith('12-31')&&a.von.slice(0,4)===a.bis.slice(0,4)?a.jahr:fd(a.von)+'–'+fd(a.bis)),
-        unter:`${a.ergebnis==null?'Kosten '+eur(a.kosten):a.ergebnis<0?'Guthaben '+eur(-a.ergebnis):'Nachzahlung '+eur(a.ergebnis)}${abrStatus(a)?' · '+abrStatus(a):''}`,cls:'innen',body:abrZeile(a)})).join('')
-      :'<p class="hint leer">Abrechnungen erscheinen hier, sobald sie unter 📅 als PDF gespeichert sind.</p>'});
+    body:ab.length?ab.map(a=>sp({id:'ab'+mv.id+'_'+a.i,titel:'Abrechnung '+abrTitel(a),
+        unter:`Kosten ${eur(a.kosten)}${abrStatus(a)?' · '+abrStatus(a):''}`,cls:'innen',body:abrZeile(a,false)})).join('')
+      :'<p class="hint leer">Abrechnungen erscheinen hier, sobald sie als PDF gespeichert sind.</p>'});
 }
 function fruehereKarte(){
   const heute=today(),fr=D.stamm.data.mietverhaeltnisse.filter(m=>m.bis&&m.bis<heute).sort((a,b)=>b.bis.localeCompare(a.bis));
   if(!fr.length)return '';
-  const offen=fr.reduce((s,m)=>s+(m.abrechnungen||[]).filter(a=>a.ergebnis!=null&&!a.ausgeglichen).length,0);
+  const offen=fr.reduce((s,m)=>s+(m.abrechnungen||[]).filter(a=>abrStatus(a)==='offen').length,0);
   return sp({id:'fruehere',titel:'Frühere Mieter',neu:offen,unter:fr.map(m=>esc(m.name)).join(', '),
     body:fr.map(m=>{const w=D.stamm.data.wohnungen.find(w=>w.id===m.wohnung)||{};const ab=(m.abrechnungen||[]).map((a,i)=>({...a,mv:m,i})).sort((a,b)=>a.von.localeCompare(b.von));
       return `<div class="item frM"><b>${esc(m.name)}</b> <span class="hint">· ${esc(w.name||m.wohnung)}</span><br><span class="hint">Mietzeit ${fd(m.von)} – ${fd(m.bis)} · ${m.personen} Pers.${m.ohne_abrechnung?' · ohne Abrechnung':''}</span>
-        ${ab.length?ab.map(abrZeile).join(''):'<p class="hint">Keine Abrechnungen gespeichert.</p>'}</div>`}).join('')});
+        ${ab.length?ab.map(a=>abrZeile(a)).join(''):'<p class="hint">Keine Abrechnungen gespeichert.</p>'}</div>`}).join('')});
 }
 /* ---------- Abrechnung als Kalender: je Jahr eine Karte, Details nach Antippen ---------- */
 async function vKalender(){
@@ -917,16 +937,16 @@ async function vKalender(){
     const ext=alleAbr().filter(e=>String(e.jahr)===j&&e.quelle!=='app'&&e.von.endsWith('01-01'));
     const alle=KAT.filter(k=>!k.optional).every(k=>['ok','zaehler'].includes(katStatus(k,j).st));
     const status=ext.length?`abgerechnet durch ${esc(ext[0].quelle)}`:fertig.length?`abgerechnet (${fertig.length} bereitgestellt)`:+j>=jh?'läuft noch':alle?'Belege vollständig – bereit':'Belege unvollständig';
-    return sp({id:'kal'+j,titel:'Abrechnung '+j,unter:`01.01.–31.12.${j} · ${status}`,
-      body:`${ext.length?ext.map(e=>`<div class="abrMv">${esc(e.mv.name)}</div>`+abrZeile(e)).join(''):''}<div class="kalBel"></div><div class="knoepfe"><button class="btn aGo" data-j="${j}">${+j>=jh?'Zwischenstand berechnen':'Abrechnung berechnen'}</button></div><div class="aOut"></div>`,
+    return sp({id:'kal'+j,titel:'Abrechnung '+j,unter:status,
+      body:`<div class="kalBel"></div><div class="aOut"></div>`,
       zahnrad:`<h4>Anderen Zeitraum berechnen</h4><div class="row"><div><label>von</label><input type="date" class="aV" value="${j}-01-01"></div><div><label>bis</label><input type="date" class="aB" value="${j}-12-31"></div></div><button class="btn sm sec aGo2">Berechnen</button>`})};
   if(!V.offen.has('kvInit')){V.offen.add('kvInit');V.offen.add('kVergleich')}
   $('#main').innerHTML=kostenDiagramm()+jahre.map(karte).join('')+fruehereKarte();
   const oeffne={};for(const j of jahre)oeffne['kal'+j]=s=>{const b=s.querySelector('.kalBel');if(b.innerHTML)return;
-    b.innerHTML=belegJahrKarte(j,{id:'kb'+j,titel:'Belege '+j});V.offen.add('kb'+j);b.firstElementChild.classList.add('open','innen');bindSp(b);bindBelegKacheln(b)};
+    b.innerHTML=belegJahrKarte(j,{id:'kb'+j,titel:'Belege',kurz:true});b.firstElementChild.classList.add('innen');bindSp(b);bindBelegKacheln(b);
+    rechne(`${j}-01-01`,`${j}-12-31`,s.querySelector('.aOut'))};
   bindSp($('#main'),oeffne);bindAbr($('#main'));
-  $$('.aGo').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');rechne(`${b.dataset.j}-01-01`,`${b.dataset.j}-12-31`,s.querySelector('.aOut'))});
-  $$('.aGo2').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');rechne(s.querySelector('.aV').value,s.querySelector('.aB').value,s.querySelector('.aOut'))});
+  $$('.aGo2').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');const o=s.querySelector('.aOut');o.innerHTML='';rechne(s.querySelector('.aV').value,s.querySelector('.aB').value,o)});
 }
 /* ---------- Kostenvergleich der Jahre als gestapelte Säulen ---------- */
 const KGRUPPEN=[['heizung','Heizstrom','#14532d'],['wasser','Wasser','#2f7fbf'],['grundsteuer','Grundsteuer','#8a9a5b'],['muell','Müll','#6b7280'],['versicherung','Versicherungen','#c58a2b'],['ista','ista','#9b6bb0'],['sonst','Sonstiges','#b0b7bf']];
@@ -956,7 +976,7 @@ function saeulenSVG(js){
 function kostenDiagramm(){
   const js=kostenJahre();if(!js.length)return '';
   return sp({id:'kVergleich',titel:'Kosten im Vergleich',unter:`Gesamtkosten des Hauses ${js[0].j}–${js[js.length-1].j}`,
-    body:saeulenSVG(js)+`<p class="hint leer">${js.map(x=>`${x.j}: ${x.quelle}`).join(' · ')}. * Prognose: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>`});
+    body:saeulenSVG(js)+`<p class="hint leer">* Prognose: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>`});
 }
 /* Kosten eines Mietverhältnisses je Jahr: frühere Abrechnungen (ista) und Prognose des laufenden Jahres */
 function mieterJahre(mv){
@@ -971,26 +991,35 @@ function mieterJahre(mv){
 function mieterDiagramm(mv){
   const js=mieterJahre(mv);if(js.length<2)return '';
   return sp({id:'mk'+mv.id,titel:'Kosten im Vergleich',unter:`${esc(mv.name)} · ${js[0].j}–${js[js.length-1].j}`,
-    body:saeulenSVG(js)+`<p class="hint leer">Gestrichelt: Vorauszahlungen, darunter Guthaben (+) bzw. Nachzahlung (−). ${js.map(x=>`${x.j}: ${x.quelle}`).join(' · ')}.</p>`});
+    body:saeulenSVG(js)+`<p class="hint leer">Gestrichelt: Vorauszahlungen, darunter Guthaben (+) bzw. Nachzahlung (−).${js.some(x=>x.prognose)?' * Prognose: hochgerechnet bzw. geschätzt.':''}</p>`});
 }
 /* Postfach gehört immer dem neuesten Mietverhältnis der Wohnung – Abrechnungen früherer Mieter dürfen dort nicht landen */
 function pfMieter(wid){return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid).sort((a,b)=>b.von.localeCompare(a.von))[0]}
 const r2=x=>Math.round(x*100)/100;
+const SCHL_TXT={flaeche:'Wohnfläche × Tage',personen:'Personen × Tage',wasser:'Wasserverbrauch (Kalt- und Warmwasserzähler)',einheit:'je Wohnung gleich × Tage',direkt:'direkt je Wohnung (eigene Rechnung)',heizung_grund:'Wohnfläche × Tage',ww_grund:'Wohnfläche × Tage',heizung_verbrauch:'Wärmezähler (MWh)',ww_verbrauch:'Warmwasserzähler (m³)'};
+const schlTxt=id=>SCHL_TXT[id]||SCHL_TXT[(D.stamm.data.kostenarten.find(k=>k.id===id)||{}).schluessel]||'';
+const kurzN=t=>String(t).replace(/\s*\((\d+ %)[^)]*\)/,' ($1)');
 function rechne(von,bis,box){
   const r=NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,von,bis,{hochrechnen:bis>=today()});
   const darfPf=n=>!n.leer&&n.mv&&pfMieter(n.wohnung)&&pfMieter(n.wohnung).id===n.mv.id;
-  box.innerHTML=`${r.warnungen.length?`<div class="item">${r.warnungen.map(w=>`<p class="warn">⚠︎ ${esc(w)}</p>`).join('')}</div>`:''}
-    <h3 class="zw">Gesamtkosten ${fd(r.von)}–${fd(r.bis)}</h3><table>
-    ${r.kostenarten.map(k=>`<tr><td>${esc(k.name)}${k.heizung?`<br><span class="hint">${k.heizung.quelle.art==='zaehler'?`nach Heizstromzähler: ${num(k.heizung.quelle.kwhHT,0)} kWh HT + ${num(k.heizung.quelle.kwhNT,0)} kWh NT`:'anteilig aus Stromrechnungen'} · Warmwasseranteil ${num(k.heizung.anteilWW*100,1)} %</span>`:''}</td><td class="n">${eur(k.betrag)}</td></tr>`).join('')}
-    <tr class="sum"><td>Summe</td><td class="n">${eur(r.gesamt)}</td></tr></table>
-    ${r.nutzer.map((n,i)=>`<div class="item nz"><h3 class="zw">${esc(n.name)} <span class="hint">· ${esc(n.wohnung)} · ${fd(n.von)}–${fd(n.bis)}</span></h3>
-      <table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(p.name)}<br><span class="hint">${esc(p.schluessel)}</span></td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
+  const key=von+'_'+bis,vorname1=n=>(n.mv&&n.mv.spitzname)||n.name.split(' ')[0];
+  const posten=(r.nutzer[0]||{posten:[]}).posten.filter(p=>p.gesamt);
+  box.innerHTML=`${r.warnungen.length?sp({id:'kw'+key,titel:'Hinweise',unter:r.warnungen.length+(r.warnungen.length>1?' Hinweise zur Berechnung':' Hinweis zur Berechnung'),cls:'innen',body:r.warnungen.map(w=>`<p class="warn">⚠︎ ${esc(w)}</p>`).join('')}):''}
+    ${sp({id:'kg'+key,titel:'Gesamtkosten',unter:eur(r.gesamt),cls:'innen',body:`<table>
+      ${r.kostenarten.map(k=>`<tr><td>${esc(k.name)}${k.heizung?`<br><span class="hint">${k.heizung.quelle.art==='zaehler'?`nach Heizstromzähler: ${num(k.heizung.quelle.kwhHT,0)} kWh HT + ${num(k.heizung.quelle.kwhNT,0)} kWh NT`:'anteilig aus Stromrechnungen'} · Warmwasseranteil ${num(k.heizung.anteilWW*100,1)} %</span>`:''}</td><td class="n">${eur(k.betrag)}</td></tr>`).join('')}
+      <tr class="sum"><td>Summe</td><td class="n">${eur(r.gesamt)}</td></tr></table>`})}
+    ${sp({id:'ks'+key,titel:'Verteilungsschlüssel',unter:`${posten.length} Positionen`,cls:'innen',body:`<table class="vsT">
+      ${posten.map(p=>`<tr><td><b>${esc(kurzN(p.name))}</b> <span class="hint">· ${esc(schlTxt(p.kostenart))}</span>${r.nutzer.map(n=>{const q=n.posten.find(x=>x.kostenart===p.kostenart);return `<div class="vsN"><span>${esc(vorname1(n))}</span>${esc(String(q?q.schluessel:'–').replace(/\s*\(Ersatz\)/,''))}</div>`}).join('')}</td></tr>`).join('')}</table>`})}
+    ${r.nutzer.map((n,i)=>sp({id:'kn'+key+'_'+i,cls:'innen',titel:esc(n.mv&&n.mv.spitzname?n.mv.spitzname:n.name),
+      unter:n.leer?(n.ohneAbrechnung?'ohne Abrechnung':'Leerstand'):`${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}${n.von!==r.von||n.bis!==r.bis?` · ${fd(n.von)}–${fd(n.bis)}`:''}`,
+      body:`<table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(kurzN(p.name))}</td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
       <tr class="sum"><td>Kosten</td><td class="n">${eur(n.summe)}</td></tr><tr><td>Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
       <tr class="sum"><td>${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n big" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${eur(Math.abs(n.saldo))}</td></tr></table>
       ${(()=>{const e=alleAbr().find(e=>n.mv&&e.mv.id===n.mv.id&&e.quelle!=='app'&&e.von===r.von&&e.bis===r.bis&&e.ergebnis!=null);if(!e)return'';const d=r2(-n.saldo- -e.ergebnis);
-      return `<p class="hint">Abgerechnet durch ${esc(e.quelle)}: ${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))} (${abrStatus(e)}). ${Math.abs(d)>=0.01?`Nach dieser Rechnung ${d>0?'stünden '+esc(n.name.split(' ')[0])+' weitere':'wären '+(n.name.split(' ')[0])+' zu viel'} ${eur(Math.abs(d))} ${d>0?'zu':'erstattet worden'}.`:''}</p>`})()}
+      return `<p class="hint">Abgerechnet durch ${esc(e.quelle)}: ${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))}. ${Math.abs(d)>=0.01?`Nach dieser Rechnung ${d>0?'stünden '+esc(vorname1(n))+' weitere':'wären '+esc(vorname1(n))+' zu viel'} ${eur(Math.abs(d))} ${d>0?'zu':'erstattet worden'}.`:''}</p>`})()}
       ${n.leer?`<p class="hint">${n.ohneAbrechnung?'Ohne Abrechnung – der Anteil bleibt beim Vermieter.':'Leerstand – trägt der Vermieter.'}</p>`:`<div class="knoepfe"><button class="btn sm sec" data-pdf="${i}">Als PDF speichern</button><button class="btn sm sec" data-druck="${i}">Druckansicht</button>${darfPf(n)?`<button class="btn sm" data-send="${i}">In Postfach stellen</button>`:''}</div>
-        ${darfPf(n)?'':`<p class="hint">${esc(n.name)} ist ausgezogen und hat keinen Zugang zum Postfach ${esc(n.wohnung)} – das gehört jetzt ${esc((pfMieter(n.wohnung)||{}).name||'der Nachmieterin')}. Abrechnung bitte als PDF per E-Mail oder Post schicken.</p>`}`}</div>`).join('')}`;
+        ${darfPf(n)?'':`<p class="hint">${esc(n.name)} ist ausgezogen und hat keinen Zugang zum Postfach ${esc(n.wohnung)} – das gehört jetzt ${esc((pfMieter(n.wohnung)||{}).name||'der Nachmieterin')}. Abrechnung bitte als PDF per E-Mail oder Post schicken.</p>`}`}`})).join('')}`;
+  bindSp(box);
   box.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>abrechnungAlsPDF(r,r.nutzer[b.dataset.pdf]));
   box.querySelectorAll('[data-druck]').forEach(b=>b.onclick=()=>{const w=open('','_blank');w.document.write(abrechnungHTML(r,r.nutzer[b.dataset.druck]));w.document.close()});
   box.querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{
@@ -1100,18 +1129,18 @@ function katDialog(kat,j){
   const vorlage=()=>({kostenart:kat.arten[0],text:`${kat.name.replace(/\u00ad/g,'')} ${j}`,von:kat.id==='heizstrom'?'':j+'-01-01',bis:kat.id==='heizstrom'?'':j+'-12-31',datum:'',
     wohnung:kat.jeWohnung?(D.stamm.data.wohnungen.find(w=>!bs.some(b=>b.wohnung===w.id))||{}).id:undefined});
   const formBlock=(b,neu)=>`<div class="bform bk" data-bid="${neu?'':esc(b.id)}">
-      <div class="bk-h"><span class="bk-t">${esc(neu?'Neuer Beleg':(b.text||kaName(b.kostenart)))}</span>${b.datei?`<a href="#" class="bOpen" title="Unterlage öffnen">${ICON_PDF}</a>`:''}</div>
+      <div class="bk-h"><span class="bk-t">${esc(neu?'Neuer Beleg':ohneJahr(b.text||kaName(b.kostenart)))}</span>${b.datei?`<a href="#" class="bOpen" title="Unterlage öffnen">${ICON_PDF}</a>`:''}</div>
       <div class="bk-b">${b.schaetzung?'<p class="hint" style="margin:0 0 4px">Schätzung – wird durch die Rechnung ersetzt</p>':''}
       ${belegFelder(b)}
       <div class="knoepfe bk-k"><button class="btn sm fSave">${neu?'Anlegen':'Speichern'}</button>${neu?'':'<button class="btn sm sec fDel">Löschen</button>'}
-        <span class="bk-r"><label class="fBtn ik" title="Foto aufnehmen">${ICON_CAM}<input type="file" accept="image/*" capture="environment" class="fFoto" hidden></label>
-        <label class="fBtn ik" title="${b.datei?'Unterlage ersetzen':'Unterlage anhängen'}">${ICON_CLIP}<input type="file" accept="application/pdf,image/*" class="fDatei" hidden></label></span></div>
+        <span class="bk-r"><label class="btn sm sec ib2" title="Foto aufnehmen">${ICON_CAM}<input type="file" accept="image/*" capture="environment" class="fFoto" hidden></label>
+        <label class="btn sm sec ib2" title="${b.datei?'Unterlage ersetzen':'Unterlage anhängen'}">${ICON_CLIP}<input type="file" accept="application/pdf,image/*" class="fDatei" hidden></label></span></div>
       <span class="fNm hint"></span></div></div>`;
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><div class="kopf"><h3>${kat.e} ${esc(kat.name)} ${j}</h3><button class="ico mX">✕</button></div>
     ${kat.info?`<p class="hint">${esc(kat.info)} – wird nicht auf die Mieter umgelegt.</p>`:''}
     ${bs.length?bs.map(b=>formBlock(b,false)).join(''):formBlock(vorlage(),true)}
-    <div class="knoepfe"><button class="btn sm sec mNeu">✋ Weiteren Beleg eintragen</button></div></div>`;
+    <div class="knoepfe"><button class="btn sm sec mNeu">${ICON_PLUS}Weiteren Beleg eintragen</button></div></div>`;
   document.body.appendChild(m);document.body.style.overflow='hidden';
   const zu=()=>{m.remove();document.body.style.overflow='';renderV()};
   m.querySelector('.mX').onclick=zu;m.onclick=e=>{if(e.target===m)zu()};
@@ -1134,20 +1163,23 @@ function katDialog(kat,j){
 /* Formular für manuellen Eintrag oder Foto */
 function belegFelder(b={}){
   const st=D.stamm.data;
-  return `<label>Kostenart</label><select class="fK">${st.kostenarten.map(k=>`<option value="${k.id}"${b.kostenart===k.id?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
+  return `<select class="fK" aria-label="Kostenart">${st.kostenarten.map(k=>`<option value="${k.id}"${b.kostenart===k.id?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
     <div class="fWBox"><label>Wohnung (bei eigener Tonne)</label><select class="fW">${st.wohnungen.map(w=>`<option value="${w.id}"${b.wohnung===w.id?' selected':''}>${esc(wName(w))}</option>`).join('')}</select></div>
-    <label>Bezeichnung</label><input class="fT" value="${esc(b.text||'')}" placeholder="z. B. Grundsteuer B 2027">
-    <div class="row"><div><label>Betrag brutto (€, umlagefähig)</label><input class="fB" inputmode="decimal" value="${b.betrag!=null?String(b.betrag).replace('.',','):''}"></div><div><label>Rechnungsdatum</label><input type="date" class="fD" value="${esc(b.datum||'')}"></div></div>
+    <label>Bezeichnung</label><textarea class="fT" rows="2" placeholder="z. B. Grundsteuer B">${esc(b.text||'')}</textarea>
+    <div class="row"><div><label>Bruttobetrag</label><input class="fB" inputmode="decimal" value="${b.betrag!=null?eurF(b.betrag):''}" placeholder="0,00 €"></div><div><label>Rechnungsdatum</label><input type="date" class="fD" value="${esc(b.datum||'')}"></div></div>
     <div class="row"><div><label>Leistung von/am</label><input type="date" class="fV" value="${esc(b.von||'')}"></div><div><label>bis</label><input type="date" class="fE" value="${esc(b.bis||'')}"></div></div>
-    <label>Notiz</label><input class="fN" value="${esc(b.notiz||'')}">`;
+    <input class="fN" value="${esc(b.notiz||'')}" placeholder="Notiz, z. B. umlagefähig / nicht umlagefähig" aria-label="Notiz">`;
 }
+const eurF=v=>Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 function bindFelder(el){
   const st=D.stamm.data,sync=()=>{el.querySelector('.fWBox').hidden=(st.kostenarten.find(k=>k.id===el.querySelector('.fK').value)||{}).schluessel!=='direkt'};
   el.querySelector('.fK').onchange=sync;sync();
+  const fb=el.querySelector('.fB');fb.onblur=()=>{const v=pnum(fb.value.replace('€',''));if(v!=null)fb.value=eurF(v)};
+  const ft=el.querySelector('.fT'),gr=()=>{ft.style.height='auto';ft.style.height=ft.scrollHeight+2+'px'};ft.oninput=gr;requestAnimationFrame(gr);
   el.querySelector('.fD').onchange=()=>{const y=el.querySelector('.fD').value.slice(0,4);if(!el.querySelector('.fV').value){el.querySelector('.fV').value=y+'-01-01';el.querySelector('.fE').value=y+'-12-31'}};
 }
 function leseFelder(el){
-  const b={kostenart:el.querySelector('.fK').value,text:el.querySelector('.fT').value.trim(),betrag:pnum(el.querySelector('.fB').value),datum:el.querySelector('.fD').value};
+  const b={kostenart:el.querySelector('.fK').value,text:el.querySelector('.fT').value.replace(/\s*\n\s*/g,' ').trim(),betrag:pnum(el.querySelector('.fB').value.replace('€','')),datum:el.querySelector('.fD').value};
   b.von=el.querySelector('.fV').value||b.datum||today();if(!b.datum)b.datum=b.von;b.bis=el.querySelector('.fE').value||b.von;
   if(!el.querySelector('.fWBox').hidden)b.wohnung=el.querySelector('.fW').value;
   const n=el.querySelector('.fN').value.trim();if(n)b.notiz=n;
