@@ -190,6 +190,7 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 .abrMv{font-weight:700;font-size:13px;margin:6px 0 0}
 .pill.p-offen{background:#fee2e2;color:#991b1b}.pill.p-ok{background:#dcfce7;color:#166534}
 .wx{display:inline-flex;vertical-align:-2px;margin-left:6px}tr.altZ td{color:var(--mute)}
+.item.termin{background:#fef3c7;color:#78350f;font-weight:600;margin:12px 0}
 .abschl{margin:10px 0 2px}.ab4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ab4 .btn{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px;font-size:13px}.ab4 .btn svg{margin:0}.abInfo{margin:6px 0 0}
 table.kvT th{font-size:12.5px;color:var(--mute);font-weight:600}table.kvT td{font-size:13.5px}table.kvT td.n,table.kvT th.n{padding-right:8px;white-space:nowrap}table.kvT td:first-child{overflow-wrap:anywhere}table.vsT td{vertical-align:top;font-size:13px;padding:7px 2px}.vsN{display:flex;gap:8px;font-size:12.5px;white-space:nowrap}.vsN span{color:var(--mute);width:64px;flex:0 0 64px;overflow:hidden;text-overflow:ellipsis}span.ok{color:var(--ok)}span.err{color:var(--err)}
 .frM{margin-bottom:10px}.frM .abrZ{margin-top:6px}
@@ -475,13 +476,15 @@ async function startMieter(){
 function tabsMieter(neu){
   knopfzeile([{t:'zaehler',label:'Zählerstand',bdg:neu},{t:'abr',label:'Abrechnung'},{t:'ich',label:'i',rund:1,info:1,title:'Info'}],M.tab,t=>{M.tab=t;renderMieter()});
 }
+function terminHinweis(){const h=NK.dn(today());
+  return (M.info.termine||[]).filter(t=>NK.dn(t.datum)-h<=14&&h-NK.dn(t.datum)<=2).map(t=>`<div class="item termin">⚡ ${esc(t.text)}</div>`).join('')}
 async function renderMieter(){
   tabsMieter(M.neu); const m=$('#main');
   if(M.tab==='zaehler'){
     const zs=M.info.zaehler||[];
     m.innerHTML=sp({id:'erf',titel:'Zählerstände erfassen',unter:'Fotografieren, fertig – der Rest geht automatisch',body:erfassungHTML()})+
       sp({id:'nachr',titel:'Nachrichten',neu:M.neu||0,unter:'an und vom Vermieter',
-        body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`})+'<div class="lab">Ihre Zähler</div><div class="zKarten"></div>';
+        body:`<div id="thread" class="hint">Lade …</div><textarea id="nText" placeholder="Nachricht an den Vermieter"></textarea><div class="knoepfe"><button class="btn sm" id="nSend">Senden</button></div>`})+terminHinweis()+'<div class="lab">Ihre Zähler</div><div class="zKarten"></div>';
     bindSp(m,{nachr:s=>{renderThread(cfg.postfach,'mieter',M.info.name||cfg.name).then(()=>{merkeGelesen(cfg.postfach,M.letzte||'');M.neu=0;tabsMieter(0);const rb=s.querySelector('.sp-head .rb');if(rb)rb.remove()})}});
     erfassung($('.erf'),{zaehler:zs,repo:cfg.postfach,von:M.info.name||cfg.name,karten:$('.zKarten')});
     if(M.neu==null){const ls=(await listDir(cfg.postfach,'nachrichten').catch(()=>[])).map(x=>x.name).filter(n=>/_vermieter\.json$/.test(n)).sort();
@@ -644,9 +647,12 @@ function vAktuell(){
 /* Stichtage (Ablesung ±7 Tage): Beginn der eigenen Abrechnung, Übergaben, Jahresende – je Wohnung */
 const TOL=7;
 const startEigen=()=>D.stamm.data.eigene_abrechnung_ab||'2026-12-01';
-function stichtage(wid,j){
+/* Strompreisänderung: Heizstrom am Vortag des neuen Preises ablesen (statt E.ON-Schätzung) */
+const preisStichtage=j=>(D.stamm.data.strompreise||[]).map(p=>NK.ds(NK.dn(p.ab)-1)).filter(d=>d.startsWith(j)&&d>=NK.ds(NK.dn(startEigen())-1));
+function stichtage(wid,j,strom=false){
   const s0=NK.ds(NK.dn(startEigen())-1),s=[];
-  const add=(d,l)=>{if(d>=s0&&d.startsWith(j)&&!s.some(x=>x.d===d))s.push({d,l})};
+  const add=(d,l,x={})=>{if(d>=s0&&d.startsWith(j)&&!s.some(x=>x.d===d))s.push({d,l,...x})};
+  if(strom)for(const d of preisStichtage(String(j)))add(d,'Strompreisänderung',{strom:1});
   for(const m of D.stamm.data.mietverhaeltnisse)if((!wid||m.wohnung===wid)&&m.bis&&m.bis!==j+'-12-31')add(m.bis,'Übergabe '+NK.fmtD(m.bis).slice(0,6));
   if((j-1)+'-12-31'>=s0)s.unshift({d:(j-1)+'-12-31',l:'Jahresbeginn'});
   add(j+'-12-31','Jahresende');
@@ -661,12 +667,12 @@ function standAmStichtag(zs,d){
 /* überfällige Ablesungen eines Zählers (Stichtag + 7 Tage vorbei, kein Stand) */
 function ueberfaellig(z,wid){
   const jh=+today().slice(0,4),h=NK.dn(today());
-  return [jh-1,jh].flatMap(j=>stichtage(wid,j)).filter((x,i,a)=>a.findIndex(y=>y.d===x.d)===i).filter(x=>h>NK.dn(x.d)+TOL&&!hatStand(z,x.d));
+  return [jh-1,jh].flatMap(j=>stichtage(wid,j,z.art==='heizstrom')).filter((x,i,a)=>a.findIndex(y=>y.d===x.d)===i).filter(x=>h>NK.dn(x.d)+TOL&&!hatStand(z,x.d));
 }
 function gruppenStatus(zs,tage){
   const h=NK.dn(today());let fertig=0,n=0,naechst=null,st='offen';
   /* Jahresablesung: Karten ab 15.12. wieder auf „offen“ zurücksetzen */
-  const vor=x=>x.d.endsWith('-12-31')?16:TOL;
+  const vor=x=>x.d.endsWith('-12-31')?16:x.strom?14:TOL;
   const begonnen=tage.filter(x=>h>=NK.dn(x.d)-vor(x));
   if(begonnen.some(x=>h>NK.dn(x.d)+TOL&&zs.some(z=>!hatStand(z,x.d))))st='fehlt';
   else{const lauf=begonnen.filter(x=>h<=NK.dn(x.d)+TOL).pop();
@@ -680,7 +686,7 @@ function zaehlerStandKarte(j){
   const gr=[...st.wohnungen.map(w=>({titel:kurz(w.id),e:'🏠',w:w.id,zs:zs.filter(z=>z.wohnung===w.id)})),
     {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
     {titel:'Haupt\u00adwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
-  const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j));
+  const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j,g.zs.some(z=>z.art==='heizstrom')));
         return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'':'offen'}};
   const neu=g=>g.zs.reduce((s,z)=>s+vorschlaegeZ(z.nr).length,0);
   return sp({id:'zst'+j,titel:'Zählerstände '+j,unter:`Ablesung ±${TOL} Tage um die Stichtage`,
@@ -1167,7 +1173,9 @@ function vHaus(){
   $('#impGo').onclick=async()=>{try{await dispatchImport();setStatus('Auslesen gestartet – Ergebnisse in 1–3 Minuten.')}catch(e){setStatus('⚠︎ '+e.message)}};
   $('#pOk').onclick=async()=>{const p={ab:$('#pAb').value,ht_ct:pnum($('#pHT').value),nt_ct:pnum($('#pNT').value),grundpreis_jahr:pnum($('#pG').value)||0,mwst:19};
     if(!p.ab||p.ht_ct==null||p.nt_ct==null)return alert('Datum, HT und NT eintragen');
-    try{await saveD('stamm',d=>{(d.strompreise=d.strompreise||[]).push(p)},'Strompreis ab '+p.ab);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+    try{await saveD('stamm',d=>{(d.strompreise=d.strompreise||[]).push(p)},'Strompreis ab '+p.ab);
+      if(p.ab>today())for(const w of D.stamm.data.wohnungen)if(w.postfach&&zaehlerFuer(w.id).some(z=>z.art==='heizstrom'))try{await writeInfo(w)}catch(e){setStatus('⚠︎ Postfach: '+e.message)}
+      renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
   $('#jsOk').onclick=async()=>{let j;try{j=JSON.parse($('#js').value)}catch(e){return alert('JSON fehlerhaft: '+e.message)}
     try{await saveD('stamm',d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,j)},'Stammdaten bearbeitet');renderV();setStatus('Gespeichert')}catch(e){setStatus('⚠︎ '+e.message)}};
 }
@@ -1320,6 +1328,7 @@ async function writeInfo(w){
   const st=D.stamm.data,mv=pfMieter(w.id);
   const info={wohnung:w.id,mv:mv?mv.id:null,wohnungName:wName(w),name:mv?mv.name:'',haus:st.haus.name+', '+st.haus.ort,vermieter:st.haus.vermieter,
     zaehler:zaehlerFuer(w.id).map(z=>({nr:z.nr,name:z.name,art:z.art,einheit:z.einheit,hinweis:z.art==='waerme'?'vorher Taste drücken':''})),
+    termine:zaehlerFuer(w.id).filter(z=>z.art==='heizstrom').flatMap(z=>(st.strompreise||[]).filter(p=>p.ab>today()).map(p=>({datum:NK.ds(NK.dn(p.ab)-1),zaehler:[z.nr],text:`Bitte den Heizstrom am ${NK.fmtD(NK.ds(NK.dn(p.ab)-1))} ablesen – ab ${NK.fmtD(p.ab)} gilt ein neuer Strompreis.`}))),
     aktualisiert:new Date().toISOString()};
   const ex=await fetch(capi(w.postfach,'info.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
   await putFile(w.postfach,'info.json',enc(JSON.stringify(info,null,1)),'Postfach-Info',sha);
