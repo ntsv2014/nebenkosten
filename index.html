@@ -121,7 +121,8 @@ main{padding-top:0}
 .k4 .tile .e{font-size:21px;margin-bottom:1px}.k4 .tile .bt{font-size:11px}.k4 .tile .sx{font-size:10px;margin-top:1px}
 .abrZ .ausgl{font-size:12px;padding:5px 8px;white-space:nowrap}
 .sp.innen{margin:0 0 12px}
-.sp .sp.sep{margin:0 -12px;border:0;border-radius:0}.sp-body>.sp.sep:first-child{margin-top:-12px;border-top:1px solid rgba(255,255,255,.25)}.sp-body>.sp.sep:last-child{margin-bottom:-12px}.sp.sep+.sp.sep{border-top:1px solid rgba(255,255,255,.25)}.sp.sep>.sp-body{padding:12px}
+.sp .sp.sep{margin:0 -12px;border:0;border-radius:0}.sp-body>.zrF.oben{border-top:0;margin:0 0 14px;padding-top:0}.sp-body>.zrF.oben[hidden]+.sp.sep{margin-top:-12px;border-top:1px solid rgba(255,255,255,.25)}.sp-body>.zrF.oben h4.zN{margin-top:0}.sp-body>.zrF.oben:not([hidden])+.sp.sep{border-radius:0}
+.sp-body>.sp.sep:first-child{margin-top:-12px;border-top:1px solid rgba(255,255,255,.25)}.sp-body>.sp.sep:last-child{margin-bottom:-12px}.sp.sep+.sp.sep{border-top:1px solid rgba(255,255,255,.25)}.sp.sep>.sp-body{padding:12px}
 .tile.st-neu{border-style:dashed;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ztile{min-height:96px}.tile .rb{margin-left:4px;vertical-align:1px}
 .zl{display:block;font-size:12px;font-weight:600;margin-top:2px}.z-ok{color:#16a34a}.z-fehlt{color:#dc2626}.z-jetzt{color:#d97706}.z-spaeter{color:var(--mute)}
@@ -560,7 +561,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v82';
+const APPV='nebenkosten-v83';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -602,10 +603,10 @@ function renderV(){
   if(t==='akt')vAktuell();else if(t==='kal')vKalender();else if(t==='haus')vHaus();else if(V.mSicht)vMieterSicht(t);else vWohnung(t);
 }
 /* ---------- Karte ---------- */
-function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls='',auf=false}){
+function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls='',auf=false,oben=false}){
   const offen=V.offen.has(id)||(auf&&!V.zu.has(id));
   return `<section class="sp${offen?' open':''}${cls?' '+cls:''}" data-sp="${esc(id)}"><div class="sp-head"><div class="sp-t"><h2>${titel}${neu?`<span class="rb">${neu}</span>`:''}</h2>${unter?`<div class="sp-u">${unter}</div>`:''}</div>${rechts}${zahnrad?'<button class="zr" title="Bearbeiten" aria-label="Bearbeiten">⚙︎</button>':''}</div>
-    <div class="sp-body">${body}${zahnrad?`<div class="zrF" hidden>${zahnrad}</div>`:''}</div></section>`;
+    <div class="sp-body">${oben&&zahnrad?`<div class="zrF oben" hidden>${zahnrad}</div>`:''}${body}${!oben&&zahnrad?`<div class="zrF" hidden>${zahnrad}</div>`:''}</div></section>`;
 }
 function bindSp(root=document,beimOeffnen={}){
   root.querySelectorAll('.sp').forEach(s=>{const id=s.dataset.sp;
@@ -769,10 +770,11 @@ function vWohnung(wid){
     (akt?mieterDiagramm(akt):'')+
     (akt?abrechnungenKarte(akt):'')+
     (()=>{const zs=zaehlerFuer(wid),neu=zs.reduce((x,z)=>x+vorschlaegeZ(z.nr).length,0),ue=zs.filter(z=>ueberfaellig(z,z.wohnung||null).length).length;
-      return sp({id:'zk'+wid,titel:'Zähler',neu,unter:`${zs.length} Zähler${ue?` · <span class="wh">⚠︎ ${ue} Ablesung${ue>1?'en':''} überfällig</span>`:''}`,body:zs.map(z=>zaehlerKarte(z,wid)).join('')})})();
+      return sp({id:'zk'+wid,titel:'Zähler',neu,unter:`${zs.length} Zähler${ue?` · <span class="wh">⚠︎ ${ue} Ablesung${ue>1?'en':''} überfällig</span>`:''}`,body:zs.map(z=>zaehlerKarte(z,wid)).join(''),zahnrad:sammelForm(zs),oben:true})})();
   bindSp($('#main'),{['mv'+wid]:s=>{if(s.querySelector('.th'))zeigeThread(s,w)}});bindAbr($('#main'));
   bindMieter($('#main'),w);
   $$('#main .sp[data-nr]').forEach(s=>bindZaehler(s,st.zaehler.find(z=>z.nr===s.dataset.nr),renderV));
+  const zk=$('#main [data-sp="zk'+wid+'"]');if(zk)bindSammel(zk,zaehlerFuer(wid));
 }
 function mieterForm(akt){
   const geplant=akt&&akt.von>today();
@@ -811,7 +813,7 @@ function zaehlerKarte(z,wid){
   return sp({id:'z'+z.nr,titel:esc(ohneW(z.name,wid)),neu:vs.length,
     unter:(ue.length?`<span class="wh">⚠︎ Ablesung zum ${ue.map(x=>fd(x.d)).join(', ')} fehlt</span><br>`:'')+(l?`${stand(l)} am ${fd(l.datum)}`:'noch kein Stand'),
     rechts:frei?`<button class="btn sm frei" data-frei="${esc(z.nr)}" title="Werte passen zu den Vorjahren">Freigeben</button>`:'',
-    body:zaehlerBody(z),zahnrad:zaehlerForm(z),cls:'sep',auf:true}).replace('<section ',`<section data-nr="${esc(z.nr)}" `);
+    body:zaehlerBody(z),cls:'sep',auf:true}).replace('<section ',`<section data-nr="${esc(z.nr)}" `);
 }
 function zaehlerBody(z){
   const abl=D.abl.data.liste,ht=z.art==='heizstrom',abgel=z.eichfrist&&z.eichfrist<today();
@@ -877,6 +879,42 @@ function tauschDialog(z,vg={}){
       for(const w of D.stamm.data.wohnungen)if(w.postfach&&(z.wohnung===w.id||z.ablesung_durch===w.id))try{await writeInfo(w)}catch(e){setStatus('⚠︎ Postfach: '+e.message)}
       setStatus('Zählertausch gespeichert');m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
 }
+/* Ein Formular für alle Zähler der Karte: Foto/Datei werden automatisch zugeordnet, „Manuell“ fragt nach dem Zähler */
+function sammelForm(zs){
+  return `<h4 class="zN">Neuen Zählerstand übermitteln</h4>
+    <div class="knoepfe zWahl"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="sF" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="sF" hidden></label><button class="btn sm sec sMan">${ICON_STIFT}Manuell</button></div>
+    <div class="sEin" hidden><p class="sFn hint"></p>
+      <select class="sZ"><option value="">${'Zähler wählen …'}</option>${zs.map(z=>`<option value="${esc(z.nr)}">${esc(ohneEG(z.name))}</option>`).join('')}</select>
+      <div class="row"><div><label>Datum</label><input type="date" class="sD" value="${today()}"></div><div class="sWerte" hidden></div></div><div class="sWerte2" hidden></div>
+      <div class="sHint"></div><button class="btn sm sOk">Speichern</button></div>`}
+function bindSammel(el,zs){
+  const f=el.querySelector(':scope>.sp-body>.zrF');if(!f)return;let foto=null,man=false;
+  const ein=f.querySelector('.sEin'),sel=f.querySelector('.sZ'),werte=f.querySelector('.sWerte'),z=()=>zs.find(x=>x.nr===sel.value);
+  const werte2=f.querySelector('.sWerte2');
+  const felder=()=>{const x=z(),hs=x&&x.art==='heizstrom';werte.innerHTML=werte2.innerHTML='';werte.hidden=!man||!x||hs;werte2.hidden=!man||!hs;if(!x||!man)return;
+    if(hs)werte2.innerHTML='<div class="row"><div><label>HT (kWh)</label><input class="sHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="sNT" inputmode="decimal"></div></div>';
+    else werte.innerHTML=`<label>Stand (${esc(x.einheit)})</label><input class="sW" inputmode="decimal">`};
+  sel.onchange=felder;
+  f.querySelectorAll('.sF').forEach(i=>i.onchange=()=>{foto=i.files[0];if(!foto)return;ein.hidden=false;
+    f.querySelector('.sFn').textContent=foto.name+(man?'':' – Zähler und Stand werden automatisch erkannt');sel.options[0].text=man?'Zähler wählen …':'Zähler automatisch erkennen'});
+  f.querySelector('.sMan').onclick=()=>{man=true;ein.hidden=false;sel.options[0].text='Zähler wählen …';felder();sel.focus()};
+  f.querySelector('.sOk').onclick=async()=>{const x=z(),datum=f.querySelector('.sD').value;
+    let w=null,ht=null,nt=null;if(x&&man){if(x.art==='heizstrom'){ht=pnum(f.querySelector('.sHT').value);nt=pnum(f.querySelector('.sNT').value)}else w=pnum(f.querySelector('.sW').value)}
+    const mitStand=w!=null||(ht!=null&&nt!=null);
+    try{
+      if(!mitStand){if(!foto)return alert(man&&!x?'Bitte den Zähler wählen.':'Bitte den Stand eintragen oder ein Foto wählen.');
+        const name=stamp()+(x?'_'+x.nr:'');setStatus('Lade Foto hoch …');
+        await putFile(DATEN,'eingang/'+name+'.json',enc(JSON.stringify({...(x?{zaehler:x.nr}:{}),datum,von:'Vermieter'})),'Angaben zum Zählerfoto');
+        await putFile(DATEN,'eingang/'+name+'.jpg',await shrink(foto),'Zählerfoto'+(x?' '+x.nr:''));
+        setStatus('Foto hochgeladen – der Stand erscheint in wenigen Minuten beim passenden Zähler.');f.hidden=true;el.querySelector(':scope>.sp-head>.zr').classList.remove('on');return}
+      if(!x)return alert('Bitte den Zähler wählen.');
+      const e={id:x.nr+'_'+datum+'_'+Math.random().toString(36).slice(2,5),zaehler:x.nr,datum,quelle:'vermieter',status:'bestaetigt',...(w!=null?{wert:w}:{ht,nt})};
+      const pr=NK.pruefeStand(D.stamm.data,D.abl.data,x.nr,datum,w!=null?w:ht,w!=null?'wert':'ht');
+      if(!pr.ok&&!confirm('Der Wert passt nicht zu den bisherigen Ständen:\n\n'+pr.hinweise.join('\n')+'\n\nTrotzdem speichern?'))return;
+      if(foto){setStatus('Lade Foto hoch …');e.foto=`fotos/${datum.slice(0,4)}/${stamp()}_${x.nr}.jpg`;await putFile(DATEN,e.foto,await shrink(foto),'Zählerfoto '+x.nr)}
+      await saveD('abl',d=>d.liste.push(e),'Zählerstand '+x.nr);staendeFuerZaehler(x.nr);setStatus('Gespeichert');renderV();
+    }catch(e2){setStatus('⚠︎ '+e2.message)}};
+}
 function zaehlerForm(z){const ht=z.art==='heizstrom';
   return `<h4 class="zN">Neuen Zählerstand übermitteln</h4>
     <div class="knoepfe zWahl"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="zF" hidden></label><button class="btn sm sec zMan">${ICON_STIFT}Manuell</button></div>
@@ -920,6 +958,7 @@ function bindZaehler(el,z,fertig){
     v.querySelector('.eNo').onclick=async()=>{if(!confirm('Diesen Vorschlag verwerfen?'))return;
       try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Zählerstand verworfen');quittiere(id,false);fertig()}catch(e){setStatus('⚠︎ '+e.message)}};
   });
+  if(!el.querySelector(':scope>.sp-body>.zrF .zOk,.sheet>.zrF .zOk'))return;
   const inp=el.querySelector('.zW');let foto=null;
   const ein=el.querySelector('.zEin');
   el.querySelectorAll('.zF').forEach(x=>x.onchange=()=>{foto=x.files[0];if(!foto)return;ein.hidden=false;
