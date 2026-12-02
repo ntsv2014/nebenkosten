@@ -121,6 +121,7 @@ main{padding-top:0}
 .k4 .tile .e{font-size:21px;margin-bottom:1px}.k4 .tile .bt{font-size:11px}.k4 .tile .sx{font-size:10px;margin-top:1px}
 .abrZ .ausgl{font-size:12px;padding:5px 8px;white-space:nowrap}
 .sp.innen{margin:0 0 12px}
+.sp .sp.sep{margin:0 -12px;border:0;border-radius:0}.sp-body>.sp.sep:first-child{margin-top:-12px}.sp-body>.sp.sep:last-child{margin-bottom:-12px}.sp.sep+.sp.sep{border-top:1px solid rgba(255,255,255,.25)}.sp.sep>.sp-body{padding:12px}
 .tile.st-neu{border-style:dashed;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ztile{min-height:96px}.tile .rb{margin-left:4px;vertical-align:1px}
 .zl{display:block;font-size:12px;font-weight:600;margin-top:2px}.z-ok{color:#16a34a}.z-fehlt{color:#dc2626}.z-jetzt{color:#d97706}.z-spaeter{color:var(--mute)}
@@ -536,7 +537,7 @@ async function renderThread(repo,ich,name){
    Knopfzeile Aktuell · EG1 · EG2 · 📅 Abrechnung · ⓘ Haus,
    Inhalte als Karten (Kopf mit Titel in Großbuchstaben, Körper klappt auf)
    ===================================================================== */
-const V={tab:'akt',offen:new Set(),msgs:{},abrList:null,uzGezeigt:new Set()};
+const V={tab:'akt',offen:new Set(),msgs:{},abrList:null,uzGezeigt:new Set(),zu:new Set()};
 const SEEN='nk.gelesen';
 const gelesen=()=>{try{return JSON.parse(localStorage.getItem(SEEN)||'{}')}catch{return{}}};
 const merkeGelesen=(k,n)=>{const g=gelesen();g[k]=n;localStorage.setItem(SEEN,JSON.stringify(g))};
@@ -559,7 +560,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v81';
+const APPV='nebenkosten-v82';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -601,15 +602,15 @@ function renderV(){
   if(t==='akt')vAktuell();else if(t==='kal')vKalender();else if(t==='haus')vHaus();else if(V.mSicht)vMieterSicht(t);else vWohnung(t);
 }
 /* ---------- Karte ---------- */
-function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls=''}){
-  const offen=V.offen.has(id);
+function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls='',auf=false}){
+  const offen=V.offen.has(id)||(auf&&!V.zu.has(id));
   return `<section class="sp${offen?' open':''}${cls?' '+cls:''}" data-sp="${esc(id)}"><div class="sp-head"><div class="sp-t"><h2>${titel}${neu?`<span class="rb">${neu}</span>`:''}</h2>${unter?`<div class="sp-u">${unter}</div>`:''}</div>${rechts}${zahnrad?'<button class="zr" title="Bearbeiten" aria-label="Bearbeiten">⚙︎</button>':''}</div>
     <div class="sp-body">${body}${zahnrad?`<div class="zrF" hidden>${zahnrad}</div>`:''}</div></section>`;
 }
 function bindSp(root=document,beimOeffnen={}){
   root.querySelectorAll('.sp').forEach(s=>{const id=s.dataset.sp;
     s.querySelector('.sp-head').onclick=e=>{if(e.target.closest('button,a,input,label,select'))return;
-      s.classList.toggle('open');s.classList.contains('open')?V.offen.add(id):V.offen.delete(id);
+      s.classList.toggle('open');s.classList.contains('open')?(V.offen.add(id),V.zu.delete(id)):(V.offen.delete(id),V.zu.add(id));
       if(s.classList.contains('open')&&beimOeffnen[id])beimOeffnen[id](s)};
     const zr=s.querySelector(':scope>.sp-head>.zr');if(zr)zr.onclick=()=>{const f=s.querySelector(':scope>.sp-body>.zrF');f.hidden=!f.hidden;zr.classList.toggle('on',!f.hidden);if(!f.hidden)f.scrollIntoView({behavior:'smooth',block:'nearest'})};
     if(s.classList.contains('open')&&beimOeffnen[id])beimOeffnen[id](s);
@@ -810,7 +811,7 @@ function zaehlerKarte(z,wid){
   return sp({id:'z'+z.nr,titel:esc(ohneW(z.name,wid)),neu:vs.length,
     unter:(ue.length?`<span class="wh">⚠︎ Ablesung zum ${ue.map(x=>fd(x.d)).join(', ')} fehlt</span><br>`:'')+(l?`${stand(l)} am ${fd(l.datum)}`:'noch kein Stand'),
     rechts:frei?`<button class="btn sm frei" data-frei="${esc(z.nr)}" title="Werte passen zu den Vorjahren">Freigeben</button>`:'',
-    body:zaehlerBody(z),zahnrad:zaehlerForm(z)}).replace('<section ',`<section data-nr="${esc(z.nr)}" `);
+    body:zaehlerBody(z),zahnrad:zaehlerForm(z),cls:'sep',auf:true}).replace('<section ',`<section data-nr="${esc(z.nr)}" `);
 }
 function zaehlerBody(z){
   const abl=D.abl.data.liste,ht=z.art==='heizstrom',abgel=z.eichfrist&&z.eichfrist<today();
