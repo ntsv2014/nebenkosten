@@ -107,6 +107,10 @@ main{padding-top:0}
 .zrF{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.sp-body>.zrF:first-child{border-top:0;margin-top:0}.zrF h4{margin:10px 0 2px;font-size:14px}
 .frei{margin:0;flex:0 0 auto;background:#16a34a;border:1.5px solid #fff}
 .sp .tiles{padding:0}
+.tiles.k4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.k4 .tile{overflow-wrap:normal;hyphens:manual;min-height:0;padding:7px 2px 6px;font-size:11.5px;border-radius:10px;line-height:1.2}
+.k4 .tile .e{font-size:21px;margin-bottom:1px}.k4 .tile .bt{font-size:11px}.k4 .tile .sx{font-size:10px;margin-top:1px}
+.abrZ .ausgl{font-size:12px;padding:5px 8px;white-space:nowrap}
 .sp.innen{margin:0 0 12px}
 .tile.st-neu{border-style:dashed;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .ztile{min-height:96px}.tile .rb{margin-left:4px;vertical-align:1px}
@@ -161,6 +165,14 @@ td.fz{width:40px;text-align:right;padding-right:0}
 .diag .ds{font-size:11px;font-weight:700}.diag .ds.ok{fill:#16a34a}.diag .ds.err{fill:#dc2626}
 .dleg i.vzl{background:none;border-top:2px dashed var(--fg);height:0;width:14px;vertical-align:3px}
 .chatK{margin:16px 0 8px;font-size:14px}
+
+.sp .sp.innen{margin:0 0 10px}.sp-body>.sp:last-child{margin-bottom:0}
+.sp .sp{border-radius:10px}
+.abrZ{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.abrZ:first-child{border-top:0}
+.sp.innen .abrZ{padding:0;border:0}.abrT{flex:1;min-width:0;font-size:14px}
+.abrMv{font-weight:700;font-size:13px;margin:6px 0 0}
+.pill.p-offen{background:#fee2e2;color:#991b1b}.pill.p-ok{background:#dcfce7;color:#166534}
+.frM{margin-bottom:10px}.frM .abrZ{margin-top:6px}
 </style>
 </head>
 <body>
@@ -614,12 +626,12 @@ function zaehlerStandKarte(j){
   const st=D.stamm.data,zs=st.zaehler;
   const gr=[...st.wohnungen.map(w=>({titel:kurz(w.id),e:'🏠',w:w.id,zs:zs.filter(z=>z.wohnung===w.id)})),
     {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
-    {titel:'Hauptwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
+    {titel:'Haupt\u00adwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
   const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j));
         return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'komplett':'offen'}};
   const neu=g=>g.zs.reduce((s,z)=>s+vorschlaegeZ(z.nr).length,0);
   return sp({id:'zst'+j,titel:'Zählerstände '+j,unter:`Ablesung ±${TOL} Tage um die Stichtage`,
-    body:`<div class="tiles">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>`});
+    body:`<div class="tiles k4">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>`});
 }
 function hauptzaehlerDialog(){
   const z=D.stamm.data.zaehler.find(z=>z.art==='hauptwasser');if(!z)return;
@@ -639,9 +651,9 @@ function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j}={}){
   const ks=KAT.map(k=>({k,...katStatus(k,j)}));
   const pflicht=ks.filter(x=>!x.k.optional),fertig=pflicht.filter(x=>['ok','zaehler'].includes(x.st)).length;
   return sp({id,titel,unter:`01.01.–31.12.${j} · ${+j>jh?'beginnt':+j<jh?'abgeschlossen':'laufend'} · ${fertig} von ${pflicht.length} vollständig`,
-    body:`<div class="tiles">${ks.map(x=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
+    body:`<div class="tiles k4">${ks.map(x=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
         <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${x.k.optional?(x.bs.length?x.bs.length+(x.bs.length>1?' Belege':' Beleg'):'leer'):STTXT[x.st].filter(Boolean).join(' ')}</span></button>`).join('')}
-      <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage hochladen<span class="sx">automatische Zuordnung</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
+      <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage<span class="sx">hochladen</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
 }
 function bindBelegKacheln(root=document){
   root.querySelectorAll('.tile[data-k]').forEach(t=>t.onclick=()=>katDialog(KAT.find(k=>k.id===t.dataset.k),t.dataset.j));
@@ -686,10 +698,10 @@ function vWohnung(wid){
         <h4 class="chatK">Nachrichten</h4><div class="th"></div><textarea placeholder="Nachricht an ${esc(vorname(akt))}"></textarea><div class="knoepfe"><button class="btn sm mSend">Senden</button></div>`:'',
       zahnrad:mieterForm(akt)})+
     (akt?mieterDiagramm(akt):'')+
-    zaehlerFuer(wid).map(z=>zaehlerKarte(z,wid)).join('')+
-    (frueher.length?sp({id:'fr'+wid,titel:'Frühere Mieter',unter:frueher.map(m=>esc(m.name)).join(', '),
-      body:frueher.map(m=>`<p class="leer"><b>${esc(m.name)}</b><br><span class="hint">${fd(m.von)} – ${m.bis?fd(m.bis):'heute'} · ${m.personen} Pers. · Vorauszahlung ${vzL(m)}</span></p>`).join('<br>')}):'');
-  bindSp($('#main'),{['mv'+wid]:s=>{if(s.querySelector('.th'))zeigeThread(s,w)}});
+    (akt?abrechnungenKarte(akt):'')+
+    (()=>{const zs=zaehlerFuer(wid),neu=zs.reduce((x,z)=>x+vorschlaegeZ(z.nr).length,0),ue=zs.filter(z=>ueberfaellig(z,z.wohnung||null).length).length;
+      return sp({id:'zk'+wid,titel:'Zähler',neu,unter:`${zs.length} Zähler${ue?` · <span class="wh">⚠︎ ${ue} Ablesung${ue>1?'en':''} überfällig</span>`:''}`,body:zs.map(z=>zaehlerKarte(z,wid)).join('')})})();
+  bindSp($('#main'),{['mv'+wid]:s=>{if(s.querySelector('.th'))zeigeThread(s,w)}});bindAbr($('#main'));
   bindMieter($('#main'),w);
   $$('#main .sp[data-nr]').forEach(s=>bindZaehler(s,st.zaehler.find(z=>z.nr===s.dataset.nr),renderV));
 }
@@ -826,23 +838,76 @@ function bindMieter(el,w){
     qrInto(out.querySelector('.qr'),link);out.querySelector('.cp').onclick=()=>navigator.clipboard.writeText(link).then(()=>setStatus('Link kopiert'))};
 }
 
+/* ---------- Abrechnungen je Mietverhältnis (ista-PDFs und eigene PDFs) ---------- */
+const alleAbr=()=>D.stamm.data.mietverhaeltnisse.flatMap(m=>(m.abrechnungen||[]).map((a,i)=>({...a,mv:m,i})));
+const abrStatus=a=>a.ergebnis==null?'':a.ausgeglichen==='entfaellt'?'entfällt':a.ausgeglichen?'ausgeglichen'+(typeof a.ausgeglichen==='string'?' am '+fd(a.ausgeglichen):''):'offen';
+function abrZeile(a){const g=a.ergebnis==null?'':a.ergebnis<0?`Guthaben ${eur(-a.ergebnis)}`:`Nachzahlung ${eur(a.ergebnis)}`;
+  const st=abrStatus(a);
+  return `<div class="abrZ" data-mv="${a.mv.id}" data-i="${a.i}"><div class="abrT"><b>${a.von.slice(0,4)===a.bis.slice(0,4)&&a.von.endsWith('01-01')&&a.bis.endsWith('12-31')?a.jahr:fd(a.von)+'–'+fd(a.bis)}</b> <span class="hint">${esc(a.quelle==='app'?'App':a.quelle)}</span><br>
+    <span>Kosten ${eur(a.kosten)}${g?' · '+g:''}</span>${st?` <span class="pill ${st==='offen'?'p-offen':'p-ok'}">${st}</span>`:''}</div>
+    ${a.datei?`<button class="fBtn pdfB" data-pdf="${esc(a.datei)}" title="PDF öffnen">${ICON_PDF}</button>`:''}
+    ${a.ergebnis!=null&&!a.ausgeglichen?`<button class="btn sm sec ausgl">ausgeglichen</button>`:''}</div>`}
+function bindAbr(root){
+  root.querySelectorAll('.pdfB').forEach(b=>b.onclick=async()=>{try{setStatus('Lade PDF …');const bl=await getRaw(DATEN,b.dataset.pdf);setStatus('');
+    const u=URL.createObjectURL(new Blob([bl],{type:'application/pdf'}));const l=document.createElement('a');l.href=u;l.download=b.dataset.pdf.split('/').pop();l.target='_blank';document.body.appendChild(l);l.click();l.remove()}catch(e){setStatus('⚠︎ '+e.message)}});
+  root.querySelectorAll('.ausgl').forEach(b=>b.onclick=async()=>{const z=b.closest('.abrZ'),mv=z.dataset.mv,i=+z.dataset.i;
+    const d=prompt('Ausgeglichen am (TT.MM.JJJJ) – oder „entfällt“ eingeben:',NK.fmtD(today()));if(d==null)return;
+    let v=d.trim().toLowerCase().startsWith('entf')?'entfaellt':(d.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/)||[]).length?d.replace(/(\d{1,2})\.(\d{1,2})\.(\d{4})/,(x,t,m,j)=>`${j}-${m.padStart(2,'0')}-${t.padStart(2,'0')}`):true;
+    try{await saveD('stamm',st=>{st.mietverhaeltnisse.find(m=>m.id===mv).abrechnungen[i].ausgeglichen=v},'Abrechnung ausgeglichen');renderV()}catch(e){setStatus('⚠︎ '+e.message)}});
+}
+const ICON_PDF='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/><path d="M8.5 16.5h7M8.5 13h7"/></svg>';
+/* Eigene Abrechnung als PDF speichern (in der App) und herunterladen */
+async function abrechnungAlsPDF(r,n,laden=true){
+  if(!window.html2pdf){setStatus('Lade PDF-Werkzeug …');await new Promise((ok,err)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=ok;sc.onerror=()=>err(new Error('PDF-Werkzeug nicht erreichbar'));document.head.appendChild(sc)})}
+  const box=document.createElement('div');box.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#000';
+  const html=abrechnungHTML(r,n);box.innerHTML=html.replace(/^[\s\S]*<body[^>]*>/i,'').replace(/<\/body>[\s\S]*$/i,'');
+  const css=(html.match(/<style[^>]*>([\s\S]*?)<\/style>/i)||[])[1];if(css){const st=document.createElement('style');st.textContent=css;box.prepend(st)}
+  document.body.appendChild(box);
+  try{setStatus('Erzeuge PDF …');
+    const blob=await html2pdf().set({margin:[12,12,14,12],filename:'x.pdf',html2canvas:{scale:2,backgroundColor:'#fff'},jsPDF:{unit:'mm',format:'a4'},pagebreak:{mode:['css','legacy']}}).from(box).outputPdf('blob');
+    const name=`Abrechnung_${r.von}_bis_${r.bis}_${n.name.replace(/\s+/g,'_')}.pdf`,pfad=`abrechnungen/${n.mv.id}/${name}`;
+    await ueberschreibe(DATEN,pfad,new Uint8Array(await blob.arrayBuffer()),'Abrechnung als PDF');
+    await saveD('stamm',st=>{const m=st.mietverhaeltnisse.find(m=>m.id===n.mv.id);m.abrechnungen=m.abrechnungen||[];
+      const e={jahr:+r.von.slice(0,4),von:r.von,bis:r.bis,quelle:'app',kosten:n.summe,vorauszahlung:n.vorauszahlung,ergebnis:n.saldo,datei:pfad,erstellt:today()};
+      const i=m.abrechnungen.findIndex(a=>a.quelle==='app'&&a.von===e.von&&a.bis===e.bis);if(i>=0)m.abrechnungen[i]={...m.abrechnungen[i],...e};else m.abrechnungen.push(e)},'Abrechnung '+n.name);
+    if(laden){const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove()}
+    setStatus(laden?'PDF gespeichert und heruntergeladen':'PDF in der App gespeichert');
+  }catch(e){setStatus('⚠︎ '+e.message)}finally{box.remove()}
+}
+function abrechnungenKarte(mv){
+  const ab=(mv.abrechnungen||[]).map((a,i)=>({...a,mv,i})).sort((a,b)=>b.von.localeCompare(a.von));
+  const offen=ab.filter(a=>a.ergebnis!=null&&!a.ausgeglichen).length;
+  return sp({id:'ab'+mv.id,titel:'Abrechnungen',neu:offen,unter:ab.length?`${ab.length} gespeichert${offen?` · ${offen} offen`:''}`:'noch keine gespeichert',
+    body:ab.length?ab.map(a=>sp({id:'ab'+mv.id+'_'+a.i,titel:'Abrechnung '+(a.von.endsWith('01-01')&&a.bis.endsWith('12-31')&&a.von.slice(0,4)===a.bis.slice(0,4)?a.jahr:fd(a.von)+'–'+fd(a.bis)),
+        unter:`${a.ergebnis==null?'Kosten '+eur(a.kosten):a.ergebnis<0?'Guthaben '+eur(-a.ergebnis):'Nachzahlung '+eur(a.ergebnis)}${abrStatus(a)?' · '+abrStatus(a):''}`,cls:'innen',body:abrZeile(a)})).join('')
+      :'<p class="hint leer">Abrechnungen erscheinen hier, sobald sie unter 📅 als PDF gespeichert sind.</p>'});
+}
+function fruehereKarte(){
+  const heute=today(),fr=D.stamm.data.mietverhaeltnisse.filter(m=>m.bis&&m.bis<heute).sort((a,b)=>b.bis.localeCompare(a.bis));
+  if(!fr.length)return '';
+  const offen=fr.reduce((s,m)=>s+(m.abrechnungen||[]).filter(a=>a.ergebnis!=null&&!a.ausgeglichen).length,0);
+  return sp({id:'fruehere',titel:'Frühere Mieter',neu:offen,unter:fr.map(m=>esc(m.name)).join(', '),
+    body:fr.map(m=>{const w=D.stamm.data.wohnungen.find(w=>w.id===m.wohnung)||{};const ab=(m.abrechnungen||[]).map((a,i)=>({...a,mv:m,i})).sort((a,b)=>a.von.localeCompare(b.von));
+      return `<div class="item frM"><b>${esc(m.name)}</b> <span class="hint">· ${esc(w.name||m.wohnung)}</span><br><span class="hint">Mietzeit ${fd(m.von)} – ${fd(m.bis)} · ${m.personen} Pers.${m.ohne_abrechnung?' · ohne Abrechnung':''}</span>
+        ${ab.length?ab.map(abrZeile).join(''):'<p class="hint">Keine Abrechnungen gespeichert.</p>'}</div>`}).join('')});
+}
 /* ---------- Abrechnung als Kalender: je Jahr eine Karte, Details nach Antippen ---------- */
 async function vKalender(){
   const jh=+today().slice(0,4),mon=+today().slice(5,7),ab=D.stamm.data.belege_ab_jahr||2025;
   const jahre=[];for(let j=jh+(mon===12?1:0);j>=ab;j--)jahre.push(String(j));
   if(!V.abrList){try{V.abrList=(await listDir(DATEN,'abrechnungen')).map(x=>x.name)}catch{V.abrList=[]}}
   const karte=j=>{const fertig=V.abrList.filter(n=>n.startsWith(`${j}-01-01_bis_${j}-12-31`));
-    const ext=(D.stamm.data.abrechnungen_extern||[]).filter(e=>String(e.jahr)===j);
+    const ext=alleAbr().filter(e=>String(e.jahr)===j&&e.quelle!=='app'&&e.von.endsWith('01-01'));
     const alle=KAT.filter(k=>!k.optional).every(k=>['ok','zaehler'].includes(katStatus(k,j).st));
-    const status=ext.length?`abgerechnet durch ${esc(ext[0].durch)}`:fertig.length?`abgerechnet (${fertig.length} bereitgestellt)`:+j>=jh?'läuft noch':alle?'Belege vollständig – bereit':'Belege unvollständig';
+    const status=ext.length?`abgerechnet durch ${esc(ext[0].quelle)}`:fertig.length?`abgerechnet (${fertig.length} bereitgestellt)`:+j>=jh?'läuft noch':alle?'Belege vollständig – bereit':'Belege unvollständig';
     return sp({id:'kal'+j,titel:'Abrechnung '+j,unter:`01.01.–31.12.${j} · ${status}`,
-      body:`${ext.length?`<table class="kv">${ext.map(e=>`<tr><td>${esc(e.name)}</td><td>${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))} laut ${esc(e.durch)}${e.ausgeglichen?`, ${e.ergebnis<0?'erstattet':'bezahlt'} am ${fd(e.ausgeglichen)}`:''}</td></tr>`).join('')}</table>`:''}<div class="kalBel"></div><div class="knoepfe"><button class="btn aGo" data-j="${j}">${+j>=jh?'Zwischenstand berechnen':'Abrechnung berechnen'}</button></div><div class="aOut"></div>`,
+      body:`${ext.length?ext.map(e=>`<div class="abrMv">${esc(e.mv.name)}</div>`+abrZeile(e)).join(''):''}<div class="kalBel"></div><div class="knoepfe"><button class="btn aGo" data-j="${j}">${+j>=jh?'Zwischenstand berechnen':'Abrechnung berechnen'}</button></div><div class="aOut"></div>`,
       zahnrad:`<h4>Anderen Zeitraum berechnen</h4><div class="row"><div><label>von</label><input type="date" class="aV" value="${j}-01-01"></div><div><label>bis</label><input type="date" class="aB" value="${j}-12-31"></div></div><button class="btn sm sec aGo2">Berechnen</button>`})};
   if(!V.offen.has('kvInit')){V.offen.add('kvInit');V.offen.add('kVergleich')}
-  $('#main').innerHTML=kostenDiagramm()+jahre.map(karte).join('');
+  $('#main').innerHTML=kostenDiagramm()+jahre.map(karte).join('')+fruehereKarte();
   const oeffne={};for(const j of jahre)oeffne['kal'+j]=s=>{const b=s.querySelector('.kalBel');if(b.innerHTML)return;
     b.innerHTML=belegJahrKarte(j,{id:'kb'+j,titel:'Belege '+j});V.offen.add('kb'+j);b.firstElementChild.classList.add('open','innen');bindSp(b);bindBelegKacheln(b)};
-  bindSp($('#main'),oeffne);
+  bindSp($('#main'),oeffne);bindAbr($('#main'));
   $$('.aGo').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');rechne(`${b.dataset.j}-01-01`,`${b.dataset.j}-12-31`,s.querySelector('.aOut'))});
   $$('.aGo2').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');rechne(s.querySelector('.aV').value,s.querySelector('.aB').value,s.querySelector('.aOut'))});
 }
@@ -905,10 +970,11 @@ function rechne(von,bis,box){
       <table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(p.name)}<br><span class="hint">${esc(p.schluessel)}</span></td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
       <tr class="sum"><td>Kosten</td><td class="n">${eur(n.summe)}</td></tr><tr><td>Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
       <tr class="sum"><td>${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n big" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${eur(Math.abs(n.saldo))}</td></tr></table>
-      ${(()=>{const e=(D.stamm.data.abrechnungen_extern||[]).find(e=>n.mv&&e.mv===n.mv.id&&r.von===e.jahr+'-01-01'&&r.bis===e.jahr+'-12-31');if(!e)return'';const d=r2(-n.saldo- -e.ergebnis);
-      return `<p class="hint">Abgerechnet durch ${esc(e.durch)}: ${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))}${e.ausgeglichen?' am '+fd(e.ausgeglichen)+' ausgeglichen':''}. ${Math.abs(d)>=0.01?`Nach dieser Rechnung ${d>0?'stünden '+esc(n.name.split(' ')[0])+' weitere':'wären '+(n.name.split(' ')[0])+' zu viel'} ${eur(Math.abs(d))} ${d>0?'zu':'erstattet worden'}.`:''}</p>`})()}
-      ${n.leer?`<p class="hint">${n.ohneAbrechnung?'Ohne Abrechnung – der Anteil bleibt beim Vermieter.':'Leerstand – trägt der Vermieter.'}</p>`:`<div class="knoepfe"><button class="btn sm sec" data-druck="${i}">Druckansicht / PDF</button>${darfPf(n)?`<button class="btn sm" data-send="${i}">In Postfach stellen</button>`:''}</div>
+      ${(()=>{const e=alleAbr().find(e=>n.mv&&e.mv.id===n.mv.id&&e.quelle!=='app'&&e.von===r.von&&e.bis===r.bis&&e.ergebnis!=null);if(!e)return'';const d=r2(-n.saldo- -e.ergebnis);
+      return `<p class="hint">Abgerechnet durch ${esc(e.quelle)}: ${e.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(e.ergebnis))} (${abrStatus(e)}). ${Math.abs(d)>=0.01?`Nach dieser Rechnung ${d>0?'stünden '+esc(n.name.split(' ')[0])+' weitere':'wären '+(n.name.split(' ')[0])+' zu viel'} ${eur(Math.abs(d))} ${d>0?'zu':'erstattet worden'}.`:''}</p>`})()}
+      ${n.leer?`<p class="hint">${n.ohneAbrechnung?'Ohne Abrechnung – der Anteil bleibt beim Vermieter.':'Leerstand – trägt der Vermieter.'}</p>`:`<div class="knoepfe"><button class="btn sm sec" data-pdf="${i}">Als PDF speichern</button><button class="btn sm sec" data-druck="${i}">Druckansicht</button>${darfPf(n)?`<button class="btn sm" data-send="${i}">In Postfach stellen</button>`:''}</div>
         ${darfPf(n)?'':`<p class="hint">${esc(n.name)} ist ausgezogen und hat keinen Zugang zum Postfach ${esc(n.wohnung)} – das gehört jetzt ${esc((pfMieter(n.wohnung)||{}).name||'der Nachmieterin')}. Abrechnung bitte als PDF per E-Mail oder Post schicken.</p>`}`}</div>`).join('')}`;
+  box.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=()=>abrechnungAlsPDF(r,r.nutzer[b.dataset.pdf]));
   box.querySelectorAll('[data-druck]').forEach(b=>b.onclick=()=>{const w=open('','_blank');w.document.write(abrechnungHTML(r,r.nutzer[b.dataset.druck]));w.document.close()});
   box.querySelectorAll('[data-send]').forEach(b=>b.onclick=async()=>{
     const n=r.nutzer[b.dataset.send],w=D.stamm.data.wohnungen.find(w=>w.id===n.wohnung);
@@ -922,7 +988,7 @@ function rechne(von,bis,box){
       await putFile(w.postfach,name,html,'Abrechnung '+r.von+'–'+r.bis,sha);
       await putFile(DATEN,`abrechnungen/${r.von}_bis_${r.bis}_${n.wohnung}_${n.name.replace(/\s+/g,'_')}.html`,html,'Abrechnung archiviert').catch(()=>{});
       await putFile(w.postfach,`nachrichten/${stamp()}_vermieter.json`,enc(JSON.stringify({von:'vermieter',name:D.stamm.data.haus.vermieter,text:`Ihre Nebenkostenabrechnung ${fd(r.von)}–${fd(r.bis)} liegt unter „Abrechnung“ bereit.`,ts:new Date().toISOString()})),'Nachricht');
-      V.abrList=null;setStatus('Abrechnung bereitgestellt')}catch(e){setStatus('⚠︎ '+e.message)}
+      V.abrList=null;setStatus('Abrechnung bereitgestellt');await abrechnungAlsPDF(r,n,false)}catch(e){setStatus('⚠︎ '+e.message)}
   });
 }
 
@@ -971,11 +1037,11 @@ function vHaus(){
 
 /* ---------- Belege: je Kalenderjahr eine Schublade mit Kategorie-Kacheln ---------- */
 const KAT=[
-  {id:'grundsteuer',e:'🏛️',name:'Grundsteuer',arten:['grundsteuer']},
+  {id:'grundsteuer',e:'🏛️',name:'Grund\u00adsteuer',arten:['grundsteuer']},
   {id:'muell',e:'🗑️',name:'Müll',arten:['muell'],jeWohnung:true},
   {id:'wasser',e:'💧',name:'Wasser',arten:['wasser','regenwasser']},
   {id:'heizstrom',e:'⚡',name:'Heizstrom',arten:['heizung']},
-  {id:'versicherung',e:'🏠',name:'Gebäude­versicherung',arten:['versicherung']},
+  {id:'versicherung',e:'🏠',name:'Versiche­rung',arten:['versicherung']},
   {id:'sonstiges',e:'📦',name:'Sonstiges',arten:['ista'],optional:true}];
 for(const k of KAT)Object.defineProperty(k,'alleArten',{get(){if(k.id!=='sonstiges')return k.arten;const fest=KAT.filter(x=>x.id!=='sonstiges').flatMap(x=>x.arten);return (D.stamm.data.kostenarten||[]).map(x=>x.id).filter(id=>!fest.includes(id))}});
 const kaName=id=>(D.stamm.data.kostenarten.find(k=>k.id===id)||{name:id}).name;
