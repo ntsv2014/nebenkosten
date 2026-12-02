@@ -77,6 +77,11 @@ details.jahr.akt{border-color:var(--hdr)}details.jahr.akt>summary{background:var
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .sheet .item{background:var(--card)}
+.bk{border:2px solid var(--hdr);border-radius:12px;overflow:hidden;margin-top:12px}.bk:first-of-type{margin-top:4px}
+.bk-h{display:flex;align-items:center;gap:8px;background:var(--hdr);color:#fff;padding:8px 12px;font-weight:700;font-size:14px}.bk-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.bk-h a{color:#fff;display:flex}.bk-b{background:var(--card);padding:4px 12px 12px}
+.bk-k{align-items:center}.bk-r{margin-left:auto;display:flex;gap:6px}
+.ik{display:inline-flex;align-items:center;justify-content:center;width:38px;height:34px;border-radius:8px;background:var(--btn2);cursor:pointer}
 
 /* ===== Aufbau wie NTSV-Hallenrunde: Knopfzeile + Karten ===== */
 :root{--schwarz:#1d1d1b}
@@ -101,7 +106,7 @@ main{padding-top:0}
 .rb{display:inline-block;background:#e30613;color:#fff;border-radius:99px;font:700 11px/18px system-ui,sans-serif;min-width:18px;height:18px;padding:0 5px;text-align:center;letter-spacing:0;text-transform:none}
 .sp:not(.open)>.sp-body{display:none}
 .sp-body{background:var(--card);padding:12px}.sp-body>*:first-child{margin-top:0}.sp-body>*:last-child{margin-bottom:0}
-.zr{flex:0 0 auto;border:0;background:rgba(255,255,255,.16);color:#fff;width:36px;height:36px;border-radius:50%;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zr{flex:0 0 auto;border:0;background:rgba(255,255,255,.16);color:#fff;width:42px;height:42px;border-radius:50%;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .zr.on{background:#fff;color:var(--hdr)}
 .sp:not(.open)>.sp-head>.zr{display:none}
 .zrF{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.sp-body>.zrF:first-child{border-top:0;margin-top:0}.zrF h4{margin:10px 0 2px;font-size:14px}
@@ -147,12 +152,16 @@ table.kv td:first-child{color:var(--mute);width:34%}
 @media (prefers-color-scheme:dark){.sp.blass,.sp.blass>.sp-head{border-color:#2a332d;background:#232a25;color:#8fa396}}
 .zKarten{margin-top:0}
 
-td.fz{width:40px;text-align:right;padding-right:0}
+td.fz{width:46px;text-align:center;vertical-align:middle;padding:2px 0}td.fz .fBtn{margin:0 auto}td.fz .qu{display:block;text-align:center}
 .fBtn{border:0;background:transparent;color:var(--hdr);width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;padding:0}
 .fBtn svg{width:20px;height:20px}.fBtn:active{background:var(--hl)}
 @media (prefers-color-scheme:dark){.fBtn{color:#86efac}}
 .fGross{width:100%;border-radius:10px;display:block}
 .qu{font-size:11px;color:var(--mute)}
+.btn svg{width:18px;height:18px;vertical-align:-4px;margin-right:5px}.zWahl .btn{display:inline-flex;align-items:center}
+input[type=date]{position:relative;padding-left:8px;padding-right:12px;min-width:0}
+input[type=date]::-webkit-calendar-picker-indicator{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2'/%3E%3Cpath d='M3.5 9.5h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center/18px 18px no-repeat;color:transparent;opacity:1;width:20px;height:20px;margin:0 2px 0 6px;padding:0;cursor:pointer}
+input[type=date]::-webkit-inner-spin-button{display:none}
 .eMeld{text-align:center}
 .dsg{display:flex;border:1.5px solid var(--hdr);border-radius:999px;overflow:hidden}
 .dsg button{flex:1;border:0;background:transparent;color:var(--fg);font:inherit;font-weight:600;padding:9px 4px;cursor:pointer}
@@ -331,6 +340,8 @@ function logout(){if(confirm('Auf diesem Gerät abmelden?')){localStorage.remove
    ✓ kräftig grün = geprüft und übernommen, ⚡ rot = Erfassung wiederholen.
    ===================================================================== */
 const ICON_CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7.5 6.5H4.5A1.5 1.5 0 0 0 3 8v10a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V8a1.5 1.5 0 0 0-1.5-1.5h-3z"/><circle cx="12" cy="12.75" r="3.5"/></svg>';
+const ICON_CLIP='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg>';
+const ICON_STIFT='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const ICON_BILD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5"/></svg>';
 const BOLT='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg>';
 const MARK={leer:'',wdh:`<span class="mk" title="bitte noch einmal fotografieren">${BOLT}</span>`,erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
@@ -338,7 +349,7 @@ const ohneEG=t=>String(t).replace(/\s*\bEG\d\b/g,'').trim();
 const kurz=wid=>{const m=pfMieter(wid)||{};return m.spitzname||(m.name?vorname(m):wid)};
 const erfassungHTML=()=>`<div class="erf">
   <label class="btn gross">${ICON_CAM}<span>Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
-  <label class="galerie">${ICON_BILD} Bild aus der Galerie wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
+  <label class="galerie">${ICON_CLIP} Datei wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
   <div class="eStatus"></div>
   <p class="hint">Beim <b>Wärmemengenzähler</b> ggf. den Knopf drücken, bis der Stand in <b>MWh ohne Datum</b> erscheint. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
 </div>`;
@@ -614,12 +625,14 @@ function ueberfaellig(z,wid){
 }
 function gruppenStatus(zs,tage){
   const h=NK.dn(today());let fertig=0,n=0,naechst=null,st='offen';
-  const begonnen=tage.filter(x=>h>=NK.dn(x.d)-TOL);
+  /* Jahresablesung: Karten ab 15.12. wieder auf „offen“ zurücksetzen */
+  const vor=x=>x.d.endsWith('-12-31')?16:TOL;
+  const begonnen=tage.filter(x=>h>=NK.dn(x.d)-vor(x));
   if(begonnen.some(x=>h>NK.dn(x.d)+TOL&&zs.some(z=>!hatStand(z,x.d))))st='fehlt';
   else{const lauf=begonnen.filter(x=>h<=NK.dn(x.d)+TOL).pop();
     if(lauf){fertig=zs.filter(z=>hatStand(z,lauf.d)).length;n=zs.length;st=fertig===n?'ok':fertig?'teil':'offen';naechst=lauf}
     else if(begonnen.length)st='ok';}
-  if(!naechst)naechst=tage.find(x=>h<NK.dn(x.d)-TOL)||null;
+  if(!naechst)naechst=tage.find(x=>h<NK.dn(x.d)-vor(x))||null;
   return {st,fertig,n,naechst};
 }
 function zaehlerStandKarte(j){
@@ -628,7 +641,7 @@ function zaehlerStandKarte(j){
     {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
     {titel:'Haupt\u00adwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
   const txt=g=>{const x=gruppenStatus(g.zs,stichtage(g.zs[0].wohnung||null,+j));
-        return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'komplett':'offen'}};
+        return {st:x.st,t:x.st==='fehlt'?'überfällig':x.st==='teil'?`${x.fertig}/${x.n} erfasst`:x.st==='ok'?'':'offen'}};
   const neu=g=>g.zs.reduce((s,z)=>s+vorschlaegeZ(z.nr).length,0);
   return sp({id:'zst'+j,titel:'Zählerstände '+j,unter:`Ablesung ±${TOL} Tage um die Stichtage`,
     body:`<div class="tiles k4">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>`});
@@ -659,7 +672,7 @@ function bindBelegKacheln(root=document){
   root.querySelectorAll('.tile[data-k]').forEach(t=>t.onclick=()=>katDialog(KAT.find(k=>k.id===t.dataset.k),t.dataset.j));
   root.querySelectorAll('.bFile').forEach(i=>i.onchange=e=>{const f=e.target.files[0];if(f)ladeZumAuslesen(f)});
 }
-const belegVorschlagHTML=b=>`<div class="item bv" data-bid="${esc(b.id)}"><b>${esc(b.dateiname||b.text)}</b> ${b.datei?'· <a href="#" class="bvOpen">📎 öffnen</a>':''}
+const belegVorschlagHTML=b=>`<div class="item bv" data-bid="${esc(b.id)}"><b>${esc(b.dateiname||b.text)}</b> ${b.datei?`· <a href="#" class="bvOpen">${ICON_CLIP} öffnen</a>`:''}
   ${b.claude?`<p class="hint">Erkannt: ${esc(b.claude)}</p>`:''}${belegFelder(b)}
   <div class="knoepfe"><button class="btn sm bvOk">Übernehmen</button><button class="btn sm sec bvNo">Verwerfen</button></div></div>`;
 function bindBelegVorschlaege(){
@@ -761,11 +774,12 @@ function zaehlerBody(z){
       ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
 }
 function zaehlerForm(z){const ht=z.art==='heizstrom';
-  return `<h4>Stand eintragen</h4><div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
-    ${ht?'<div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div>':`<div><label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal"></div>`}</div>
-    <label>Foto (optional – ohne Stand wird es automatisch ausgelesen)</label>
-    <div class="knoepfe" style="margin-top:0"><label class="btn sm sec">📷 Kamera<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">🖼️ Galerie / Datei<input type="file" accept="image/*" class="zF" hidden></label><span class="zFn hint"></span></div>
-    <div class="zHint"></div><button class="btn sm zOk">Speichern</button>`}
+  return `<h4>Neuen Zählerstand übermitteln</h4>
+    <div class="knoepfe zWahl" style="margin-top:0"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="zF" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="zF" hidden></label><button class="btn sm sec zMan">${ICON_STIFT}Manuell</button></div>
+    <div class="zEin" hidden><p class="zFn hint"></p>
+    <div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
+    <div class="zWerte" hidden>${ht?'<div class="row"><div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div></div>':`<label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal">`}</div></div>
+    <div class="zHint"></div><button class="btn sm zOk">Speichern</button></div>`}
 async function bestaetige(id,p){await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p||{},{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');quittiere(id,true);const a=D.abl.data.liste.find(x=>x.id===id);if(a)staendeFuerZaehler(a.zaehler)}
 /* Freundliche, konkrete Bitten an die Mieter, wenn ein Foto wiederholt werden muss (auch in scripts/import.py) */
 const WIEDERHOLEN={
@@ -801,7 +815,10 @@ function bindZaehler(el,z,fertig){
       try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Zählerstand verworfen');quittiere(id,false);fertig()}catch(e){setStatus('⚠︎ '+e.message)}};
   });
   const inp=el.querySelector('.zW');let foto=null;
-  el.querySelectorAll('.zF').forEach(x=>x.onchange=()=>{foto=x.files[0];el.querySelector('.zFn').textContent=foto?'✓ '+foto.name:''});
+  const ein=el.querySelector('.zEin');
+  el.querySelectorAll('.zF').forEach(x=>x.onchange=()=>{foto=x.files[0];if(!foto)return;ein.hidden=false;
+    el.querySelector('.zFn').textContent=foto.name+(el.querySelector('.zWerte').hidden?' – der Stand wird automatisch ausgelesen':'')});
+  const zm=el.querySelector('.zMan');if(zm)zm.onclick=()=>{ein.hidden=false;el.querySelector('.zWerte').hidden=false;el.querySelector('.zFn').textContent=foto?foto.name:'';(el.querySelector('.zW,.zHT')||{}).focus?.()};
   if(inp)inp.oninput=()=>{const v=pnum(inp.value);if(v==null)return;const p=NK.pruefeStand(D.stamm.data,D.abl.data,nr,el.querySelector('.zD').value,v);
     el.querySelector('.zHint').innerHTML=p.hinweise.map(h=>`<p class="${p.ok?'hint':'warn'}">${p.ok?'':'⚠︎ '}${esc(h)}</p>`).join('')};
   el.querySelector('.zOk').onclick=async()=>{
@@ -1041,7 +1058,7 @@ const KAT=[
   {id:'muell',e:'🗑️',name:'Müll',arten:['muell'],jeWohnung:true},
   {id:'wasser',e:'💧',name:'Wasser',arten:['wasser','regenwasser']},
   {id:'heizstrom',e:'⚡',name:'Heizstrom',arten:['heizung']},
-  {id:'versicherung',e:'🏠',name:'Versiche­rung',arten:['versicherung']},
+  {id:'versicherung',e:'🏠',name:'Versiche­rung',arten:['versicherung','haftpflicht']},
   {id:'sonstiges',e:'📦',name:'Sonstiges',arten:['ista'],optional:true}];
 for(const k of KAT)Object.defineProperty(k,'alleArten',{get(){if(k.id!=='sonstiges')return k.arten;const fest=KAT.filter(x=>x.id!=='sonstiges').flatMap(x=>x.arten);return (D.stamm.data.kostenarten||[]).map(x=>x.id).filter(id=>!fest.includes(id))}});
 const kaName=id=>(D.stamm.data.kostenarten.find(k=>k.id===id)||{name:id}).name;
@@ -1068,7 +1085,7 @@ function heizZaehlerOk(jahr){
   const abl=D.abl.data.liste,a=NK.valueAt(abl,z.nr,NK.dn(jahr+'-01-01'),'ht'),e=NK.valueAt(abl,z.nr,NK.dn(jahr+'-12-31')+1,'ht');
   return a&&e?(a.art==='abgelesen'&&e.art==='abgelesen'?'abgelesen':'teils geschätzt'):null;
 }
-const STTXT={ok:['✓','komplett'],teil:['','unvollständig'],offen:['','offen'],fehlt:['✗','überfällig'],opt:['–','keine'],zaehler:['✓','Zählerstände']};
+const STTXT={ok:['',''],teil:['',''],offen:['','offen'],fehlt:['✗','überfällig'],opt:['–','keine'],zaehler:['','']};
 async function ladeZumAuslesen(f){
   try{setStatus('Lade Unterlage hoch …');const img=/^image\//.test(f.type);const ext=img?'jpg':(f.name.split('.').pop()||'pdf').toLowerCase();
     const name=stamp();const bytes=img?await shrink(f,2400):new Uint8Array(await f.arrayBuffer());
@@ -1080,14 +1097,16 @@ async function ladeZumAuslesen(f){
 /* Dialog einer Kachel: vorhandene Belege vorausgefüllt bearbeiten, neue anlegen */
 function katDialog(kat,j){
   const bs=belegeVon(kat,j);
-  const vorlage=()=>({kostenart:kat.arten[0],text:`${kat.name} ${j}`,von:kat.id==='heizstrom'?'':j+'-01-01',bis:kat.id==='heizstrom'?'':j+'-12-31',datum:today(),
+  const vorlage=()=>({kostenart:kat.arten[0],text:`${kat.name.replace(/\u00ad/g,'')} ${j}`,von:kat.id==='heizstrom'?'':j+'-01-01',bis:kat.id==='heizstrom'?'':j+'-12-31',datum:'',
     wohnung:kat.jeWohnung?(D.stamm.data.wohnungen.find(w=>!bs.some(b=>b.wohnung===w.id))||{}).id:undefined});
-  const formBlock=(b,neu)=>`<div class="item bform" data-bid="${neu?'':esc(b.id)}">${b.datei?`<a href="#" class="bOpen">📎 Unterlage öffnen</a>`:'<span class="hint">Keine Unterlage hinterlegt</span>'}
+  const formBlock=(b,neu)=>`<div class="bform bk" data-bid="${neu?'':esc(b.id)}">
+      <div class="bk-h"><span class="bk-t">${esc(neu?'Neuer Beleg':(b.text||kaName(b.kostenart)))}</span>${b.datei?`<a href="#" class="bOpen" title="Unterlage öffnen">${ICON_PDF}</a>`:''}</div>
+      <div class="bk-b">${b.schaetzung?'<p class="hint" style="margin:0 0 4px">Schätzung – wird durch die Rechnung ersetzt</p>':''}
       ${belegFelder(b)}
-      <div class="knoepfe"><button class="btn sm fSave">${neu?'Anlegen':'Speichern'}</button>
-        <label class="btn sm sec">📷<input type="file" accept="image/*" capture="environment" class="fFoto" hidden></label>
-        <label class="btn sm sec">📎 ${b.datei?'ersetzen':'anhängen'}<input type="file" accept="application/pdf,image/*" class="fDatei" hidden></label>
-        ${neu?'':'<button class="btn sm sec fDel">Löschen</button>'}<span class="fN hint"></span></div></div>`;
+      <div class="knoepfe bk-k"><button class="btn sm fSave">${neu?'Anlegen':'Speichern'}</button>${neu?'':'<button class="btn sm sec fDel">Löschen</button>'}
+        <span class="bk-r"><label class="fBtn ik" title="Foto aufnehmen">${ICON_CAM}<input type="file" accept="image/*" capture="environment" class="fFoto" hidden></label>
+        <label class="fBtn ik" title="${b.datei?'Unterlage ersetzen':'Unterlage anhängen'}">${ICON_CLIP}<input type="file" accept="application/pdf,image/*" class="fDatei" hidden></label></span></div>
+      <span class="fNm hint"></span></div></div>`;
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><div class="kopf"><h3>${kat.e} ${esc(kat.name)} ${j}</h3><button class="ico mX">✕</button></div>
     ${kat.info?`<p class="hint">${esc(kat.info)} – wird nicht auf die Mieter umgelegt.</p>`:''}
@@ -1099,7 +1118,7 @@ function katDialog(kat,j){
   const binde=el=>{bindFelder(el);const id=el.dataset.bid;let datei=null;
     const b0=id?D.bel.data.liste.find(x=>x.id===id):null;
     const o=el.querySelector('.bOpen');if(o)o.onclick=async e=>{e.preventDefault();try{open(URL.createObjectURL(await getRaw(DATEN,b0.datei)))}catch(x){setStatus('⚠︎ '+x.message)}};
-    el.querySelectorAll('.fFoto,.fDatei').forEach(i=>i.onchange=()=>{datei=i.files[0];el.querySelector('.fN').textContent=datei?'✓ '+datei.name+' (wird beim Speichern hochgeladen)':''});
+    el.querySelectorAll('.fFoto,.fDatei').forEach(i=>i.onchange=()=>{datei=i.files[0];el.querySelector('.fNm').textContent=datei?datei.name+' (wird beim Speichern hochgeladen)':''});
     el.querySelector('.fSave').onclick=async()=>{const b=leseFelder(el);if(!b)return;
       try{const bid=id||'b'+stamp();
         if(datei){setStatus('Lade Unterlage hoch …');const img=/^image\//.test(datei.type);const ext=img?'jpg':(datei.name.split('.').pop()||'pdf').toLowerCase();
@@ -1118,8 +1137,8 @@ function belegFelder(b={}){
   return `<label>Kostenart</label><select class="fK">${st.kostenarten.map(k=>`<option value="${k.id}"${b.kostenart===k.id?' selected':''}>${esc(k.name)}</option>`).join('')}</select>
     <div class="fWBox"><label>Wohnung (bei eigener Tonne)</label><select class="fW">${st.wohnungen.map(w=>`<option value="${w.id}"${b.wohnung===w.id?' selected':''}>${esc(wName(w))}</option>`).join('')}</select></div>
     <label>Bezeichnung</label><input class="fT" value="${esc(b.text||'')}" placeholder="z. B. Grundsteuer B 2027">
-    <div class="row"><div><label>Betrag brutto (€, umlagefähig)</label><input class="fB" inputmode="decimal" value="${b.betrag!=null?String(b.betrag).replace('.',','):''}"></div><div><label>Datum der Unterlage</label><input type="date" class="fD" value="${esc(b.datum||today())}"></div></div>
-    <div class="row"><div><label>Leistung von</label><input type="date" class="fV" value="${esc(b.von||'')}"></div><div><label>bis</label><input type="date" class="fE" value="${esc(b.bis||'')}"></div></div>
+    <div class="row"><div><label>Betrag brutto (€, umlagefähig)</label><input class="fB" inputmode="decimal" value="${b.betrag!=null?String(b.betrag).replace('.',','):''}"></div><div><label>Rechnungsdatum</label><input type="date" class="fD" value="${esc(b.datum||'')}"></div></div>
+    <div class="row"><div><label>Leistung von/am</label><input type="date" class="fV" value="${esc(b.von||'')}"></div><div><label>bis</label><input type="date" class="fE" value="${esc(b.bis||'')}"></div></div>
     <label>Notiz</label><input class="fN" value="${esc(b.notiz||'')}">`;
 }
 function bindFelder(el){
@@ -1129,7 +1148,7 @@ function bindFelder(el){
 }
 function leseFelder(el){
   const b={kostenart:el.querySelector('.fK').value,text:el.querySelector('.fT').value.trim(),betrag:pnum(el.querySelector('.fB').value),datum:el.querySelector('.fD').value};
-  b.von=el.querySelector('.fV').value||b.datum;b.bis=el.querySelector('.fE').value||b.von;
+  b.von=el.querySelector('.fV').value||b.datum||today();if(!b.datum)b.datum=b.von;b.bis=el.querySelector('.fE').value||b.von;
   if(!el.querySelector('.fWBox').hidden)b.wohnung=el.querySelector('.fW').value;
   const n=el.querySelector('.fN').value.trim();if(n)b.notiz=n;
   if(!b.text||b.betrag==null){alert('Bitte Bezeichnung und Betrag eintragen');return null}
