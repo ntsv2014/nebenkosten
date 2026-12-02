@@ -156,7 +156,7 @@ table.kv td:first-child{color:var(--mute);width:34%}
 @media (prefers-color-scheme:dark){.sp.blass,.sp.blass>.sp-head{border-color:#2a332d;background:#232a25;color:#8fa396}}
 .zKarten{margin-top:0}
 
-table.zT tr{height:42px}table.zT td{height:42px;padding-top:0!important;padding-bottom:0!important;vertical-align:middle!important;line-height:20px}table.zT td.fz .fBtn{display:flex;height:28px;margin:0 auto}table.zT td.fz .qu{line-height:20px}table.zT td>.pill{vertical-align:middle}table.zT .wx{vertical-align:middle;margin-top:-2px}
+table.zT tr{height:42px}table.zT td.n,table.zT th.n{padding-left:16px!important;padding-right:6px!important}table.zT td.fz{padding-left:10px}sup.st{color:var(--mute);font-size:.8em;margin-left:1px}p.fn{margin:4px 0 0;font-size:12.5px}table.zT td{height:42px;padding-top:0!important;padding-bottom:0!important;vertical-align:middle!important;line-height:20px}table.zT td.fz .fBtn{display:flex;height:28px;margin:0 auto}table.zT td.fz .qu{line-height:20px}table.zT td>.pill{vertical-align:middle}table.zT .wx{vertical-align:middle;margin-top:-2px}
 td.fz{width:46px;text-align:center;vertical-align:middle;padding:2px 0}td.fz .fBtn{margin:0 auto}td.fz .qu{display:block;text-align:center}
 .fBtn{border:0;background:transparent;color:var(--hdr);width:34px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;padding:0}
 .fBtn svg{width:20px;height:20px}.fBtn:active{background:var(--hl)}
@@ -415,14 +415,14 @@ async function erfassung(box,opts){
       :s.anzahl?['send',`${erf} von ${zs.length} Zählern erfasst`]:null;
     stat.innerHTML=meld?`<div class="eMeld m-${meld[0]}">${meld[1]}</div>`:'';
     const sitzung=s.anzahl>0;
-    const fmt=(z,a)=>z.art==='heizstrom'?`HT ${num(a.ht??0,0)} · NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,z.einheit==='MWh'?3:2)} ${esc(z.einheit||'')}`;
+    const fmt=(z,a)=>z.art==='heizstrom'?`HT ${num(a.ht??0,0)} · NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,3)} ${esc(z.einheit||'')}`;
     karten.innerHTML=zs.map(z=>{const e=s.zeilen.get(z.nr)||{st:'leer'},rs=((staende.zaehler||{})[z.nr]||[]).slice().sort((a,b)=>b.datum.localeCompare(a.datum)),l=rs[0];
       const neu=e.st==='erfasst'||e.st==='ok'||(e.st!=='wdh'&&l&&Math.abs(NK.dn(l.datum)-NK.dn(today()))<=TOL_M);
       return sp({id:'mz'+z.nr,titel:esc(ohneEG(z.name))+(e.st==='wdh'?' '+BOLT:''),cls:sitzung&&!neu?'blass':'',
         unter:e.st==='wdh'?'Bitte noch einmal fotografieren':(e.st==='ok'||e.st==='leer')&&l?`${fmt(z,l)} am ${fd(l.datum)}`:e.stand?`${esc(e.stand)} am ${fd(e.datum)} · wird geprüft`:e.st!=='leer'?esc(e.text.replace(/^übernommen: /,'')):'noch kein Stand',
         body:`${e.st==='wdh'?`<div class="eMeld m-wdh" style="margin:0 0 10px">${esc(e.text)}</div>`:''}<p class="hint leer">Nr. ${esc(z.nr)}${z.art==='heizstrom'?' · Anzeige 1.8.1 (HT) und 1.8.2 (NT)':''}</p>
           ${rs.length?`<table class="zT"><tr><th>Datum</th>${z.art==='heizstrom'?'<th class="n">HT kWh</th><th class="n">NT kWh</th>':`<th class="n">Stand (${esc(z.einheit||'')})</th>`}</tr>
-          ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${z.art==='heizstrom'?`<td class="n">${num(a.ht??0,0)}</td><td class="n">${num(a.nt??0,0)}</td>`:`<td class="n">${num(a.wert,z.einheit==='MWh'?3:2)}</td>`}</tr>`).join('')}</table>`:'<p class="hint">Noch keine bestätigten Stände aus Ihrer Mietzeit.</p>'}`})}).join('')||'<p class="hint">Noch keine Zähler hinterlegt.</p>';
+          ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${z.art==='heizstrom'?`<td class="n">${num(a.ht??0,0)}</td><td class="n">${num(a.nt??0,0)}</td>`:`<td class="n">${num(a.wert,3)}</td>`}</tr>`).join('')}</table>`:'<p class="hint">Noch keine bestätigten Stände aus Ihrer Mietzeit.</p>'}`})}).join('')||'<p class="hint">Noch keine Zähler hinterlegt.</p>';
     karten.querySelectorAll('.sp').forEach(k=>{const z=zs.find(z=>'mz'+z.nr===k.dataset.sp),e=z&&s.zeilen.get(z.nr);if(e&&e.st==='wdh')k.classList.add('open')});
     bindSp(karten);
     clearTimeout(timer);if(s.offen&&runden++<20&&document.body.contains(box))timer=setTimeout(zeichne,30000);
@@ -798,7 +798,7 @@ function zaehlerKarte(z,wid){
   const abl=D.abl.data.liste,vs=vorschlaegeZ(z.nr);
   const rs=abl.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen'&&a.status!=='vorschlag').sort((a,b)=>b.datum.localeCompare(a.datum));
   const l=rs[0],ht=z.art==='heizstrom',ue=ueberfaellig(z,z.wohnung||null);
-  const stand=a=>ht?`HT ${num(a.ht??0,0)} · NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,z.einheit==='MWh'?3:2)} ${esc(z.einheit)}`;
+  const stand=a=>ht?`HT ${num(a.ht??0,0)} · NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,3)} ${esc(z.einheit)}`;
   const frei=vs.length&&vs.every(a=>plausibel(a).ok);
   return sp({id:'z'+z.nr,titel:esc(ohneW(z.name,wid)),neu:vs.length,
     unter:(ue.length?`<span class="wh">⚠︎ Ablesung zum ${ue.map(x=>fd(x.d)).join(', ')} fehlt</span><br>`:'')+(l?`${stand(l)} am ${fd(l.datum)}`:'noch kein Stand'),
@@ -823,8 +823,8 @@ function zaehlerBody(z){
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
     ${false&&z.ersetzt?(()=>{const e=abl.filter(a=>a.zaehler===z.ersetzt&&a.status==='bestaetigt'&&a.wert!=null).sort((a,b)=>a.datum.localeCompare(b.datum)).pop();return `<p class="hint leer">Eingebaut am ${fd(z.ab)} für Zähler Nr. ${esc(z.ersetzt)}${e?` (Endstand ${num(e.wert,3)} ${esc(z.einheit||'')} am ${fd(e.datum)})`:''}</p>`})():''}
     <p class="hint leer">Nr. ${esc(z.nr)}${z.modell?' · '+esc(z.modell):''}${z.eichfrist?` · Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}${z.notiz?' · '+esc(z.notiz):''}</p>
-    <table class="zT"><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th><th></th></tr>
-      ${rs.map(a=>`<tr${a.zaehler!==z.nr?' class="altZ"':''}><td>${fd(a.datum)}${wechsel(a)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,3):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
+    <table class="zT"><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th></tr>
+      ${rs.map(a=>`<tr${a.zaehler!==z.nr?' class="altZ"':''}><td>${fd(a.datum)}${a.status==='geschaetzt'?'<sup class="st">*</sup>':''}${wechsel(a)}</td>${ht?`<td class="n">${a.ht!=null?num(a.ht,0):''}</td><td class="n">${a.nt!=null?num(a.nt,0):''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,3):''}</td>`}<td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`+(rs.some(a=>a.status==='geschaetzt')?'<p class="hint fn">* geschätzt</p>':'');
 }
 /* Zählertausch: alter Zähler bis Tauschtag (Endstand), neuer Zähler ab Tauschtag (Anfangsstand) – die Abrechnung zählt beide zusammen */
 const EICHJAHRE={kaltwasser:6,hauptwasser:6,warmwasser:5,waerme:5,heizstrom:8};
@@ -887,7 +887,7 @@ const WIEDERHOLEN={
 async function quittiere(id,ok){
   const a=D.abl.data.liste.find(x=>x.id===id);if(!a||!a.postfach)return;
   const z=D.stamm.data.zaehler.find(z=>z.nr===a.zaehler)||{};
-  const stand=a.ht!=null||a.nt!=null?`HT ${num(a.ht??0,0)} / NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,z.einheit==='MWh'?3:2)} ${z.einheit||''}`;
+  const stand=a.ht!=null||a.nt!=null?`HT ${num(a.ht??0,0)} / NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,3)} ${z.einheit||''}`;
   const q=ok?{status:'akzeptiert',text:`${z.name||a.zaehler}: ${stand}`}:{status:'verworfen',text:WIEDERHOLEN[z.art]||WIEDERHOLEN.sonst};
   q.zeit=new Date().toISOString();
   for(const b of [a.id,a.foto2&&a.foto2.split('/').pop().replace(/\.jpg$/,'')].filter(Boolean)){
