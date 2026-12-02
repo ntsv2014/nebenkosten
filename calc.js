@@ -42,6 +42,20 @@ const NK = (() => {
     return { v: b.v - a.v, art: a.art === 'abgelesen' && b.art === 'abgelesen' ? 'abgelesen' : (a.art === 'hochgerechnet' || b.art === 'hochgerechnet') ? 'hochgerechnet' : 'teilweise interpoliert' };
   }
 
+  /* Zählertausch: Zähler mit ab/bis (Tauschtag D) zählen nur in ihrer Einbauzeit.
+     Alter Zähler: Endstand am Ende von D, deckt Tage bis D. Neuer Zähler: Anfangsstand am Ende von D, deckt Tage ab D+1. */
+  function consumptionZ(abl, z, von, bis, feld = 'wert') {
+    const a = Math.max(von, z.ab ? dn(z.ab) + 1 : -Infinity), b = Math.min(bis, z.bis ? dn(z.bis) : Infinity);
+    if (a > b) return { v: 0, art: 'abgelesen', leer: true };
+    return consumption(abl, z.nr, a, b, feld);
+  }
+  /* Summe über alle Zähler einer Art (nacheinander eingebaute Zähler) */
+  function consumptionKette(abl, zs, von, bis, feld = 'wert') {
+    let v = 0, art = 'abgelesen', n = 0;
+    for (const z of zs) { const c = consumptionZ(abl, z, von, bis, feld); if (!c) return null; if (c.leer) continue; n++; v += c.v; if (c.art !== 'abgelesen') art = c.art; }
+    return n ? { v, art } : null;
+  }
+
   /* ---------- Nutzer (Mietverhältnisse und Leerstand) im Zeitraum ---------- */
   function nutzerImZeitraum(stamm, P0, P1) {
     const out = [];
@@ -77,15 +91,15 @@ const NK = (() => {
 
   /* ---------- Heizstrom über den Zähler ---------- */
   function heizstromKosten(stamm, abl, P0, P1, warn) {
-    const z = stamm.zaehler.find(x => x.art === 'heizstrom');
-    if (!z) return null;
+    const zs = stamm.zaehler.filter(x => x.art === 'heizstrom');
+    if (!zs.length) return null;
     const preise = (stamm.strompreise || []).slice().sort((x, y) => x.ab.localeCompare(y.ab));
     const gr = [P0, ...preise.map(p => dn(p.ab)).filter(t => t > P0 && t <= P1), P1 + 1];
     let summe = 0, kwhHT = 0, kwhNT = 0; const teile = [];
     for (let i = 0; i < gr.length - 1; i++) {
       const a = gr[i], b = gr[i + 1] - 1;
       const pr = preise.filter(p => dn(p.ab) <= a).pop();
-      const ht = consumption(abl, z.nr, a, b, 'ht'), nt = consumption(abl, z.nr, a, b, 'nt');
+      const ht = consumptionKette(abl, zs, a, b, 'ht'), nt = consumptionKette(abl, zs, a, b, 'nt');
       if (!ht || !nt) return null;
       if (!pr) { warn.push(`Für den Heizstrom ab ${fmtD(ds(a))} ist kein Strompreis hinterlegt.`); return null; }
       const f = 1 + (pr.mwst ?? 19) / 100, tage = b - a + 1;
@@ -115,8 +129,9 @@ const NK = (() => {
     if (!zs.length) return { v: 0, art: 'kein Zähler', zaehler: [] };
     let v = 0, art = 'abgelesen'; const det = [];
     for (const z of zs) {
-      const c = consumption(abl, z.nr, n.a, n.b);
+      const c = consumptionZ(abl, z, n.a, n.b);
       if (!c) return null;
+      if (c.leer) continue;
       v += c.v; if (c.art !== 'abgelesen') art = c.art; det.push({ nr: z.nr, name: z.name, v: c.v });
     }
     return { v, art, zaehler: det };
@@ -161,8 +176,8 @@ const NK = (() => {
         }
         if (!C) continue;
         const h = stamm.heizung || {}, tw = h.ww_temperatur ?? 60;
-        const vWW = stamm.zaehler.filter(z => z.art === 'warmwasser').map(z => consumption(abl, z.nr, P0, P1));
-        const qH = stamm.zaehler.filter(z => z.art === 'waerme').map(z => consumption(abl, z.nr, P0, P1));
+        const vWW = stamm.zaehler.filter(z => z.art === 'warmwasser').map(z => consumptionZ(abl, z, P0, P1));
+        const qH = stamm.zaehler.filter(z => z.art === 'waerme').map(z => consumptionZ(abl, z, P0, P1));
         let anteilWW = 0, qwwKWh = null, qhKWh = null, vww = null;
         if (vWW.every(Boolean) && qH.every(Boolean)) {
           vww = vWW.reduce((s, c) => s + c.v, 0);
@@ -224,7 +239,7 @@ const NK = (() => {
       delete n.a; delete n.b;
     }
     // Plausibilität: Eichfristen
-    for (const z of stamm.zaehler) if (z.eichfrist && z.eichfrist < bis) warn.push(`Zähler ${z.name} (${z.nr}): Eichfrist am ${fmtD(z.eichfrist)} abgelaufen.`);
+    for (const z of stamm.zaehler) if (z.eichfrist && z.eichfrist < bis && !(z.bis && z.bis < von)) warn.push(`Zähler ${z.name} (${z.nr}): Eichfrist am ${fmtD(z.eichfrist)} abgelaufen.`);
     if (HOCH) warn.unshift('Zwischenstand: Zählerstände nach der letzten Ablesung sind mit dem durchschnittlichen Verbrauch des Vorjahres bis zum Jahresende hochgerechnet; geschätzte Rechnungen sind enthalten.');
     return { von, bis, tage: P1 - P0 + 1, nutzer, kostenarten, gesamt: r2(kostenarten.reduce((s, k) => s + k.betrag, 0)), warnungen: warn };
   }

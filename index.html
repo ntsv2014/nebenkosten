@@ -617,13 +617,16 @@ function vAktuell(){
       body:unzugeordnet().map(a=>`<div class="item uz" data-id="${esc(a.id)}"><div class="uzF" data-foto="${esc(a.foto)}"></div>
         <p class="hint">${esc(a.von||'')}${a.datum?' · '+fd(a.datum):''}${a.gelesen?` · auf dem Foto: Nr. <b>${esc(a.gelesen)}</b>`:''}</p>${a.claude?`<p class="hint">${esc(a.claude)}</p>`:''}
         <div class="row"><div><select class="uzZ"><option value="">Zähler wählen …</option>${D.stamm.data.zaehler.map(z=>`<option value="${z.nr}">${esc(z.name)} (${esc(z.nr)})</option>`).join('')}</select></div><div><input class="uzW" inputmode="decimal" value="${a.wert!=null?num(a.wert,3):''}" placeholder="Stand"></div></div>
-        <div class="knoepfe"><button class="btn sm uzOk">Zuordnen</button><button class="btn sm sec uzX">Verwerfen</button></div></div>`).join('')}):'')+
+        <div class="knoepfe"><button class="btn sm uzOk">Zuordnen</button><button class="btn sm sec uzT">⇄ Neuer Zähler</button><button class="btn sm sec uzX">Verwerfen</button></div>
+        <p class="hint">„Neuer Zähler“: oben den ausgebauten Zähler wählen – dann wird ein Zählertausch erfasst.</p></div>`).join('')}):'')+
     zaehlerStandKarte(String(jh))+
     jahre.map(j=>belegJahrKarte(j)).join('');
   bindSp($('#main'),{unzug:ladeUzFotos});if(V.offen.has('unzug'))ladeUzFotos();bindBelegVorschlaege();bindBelegKacheln();
   $$('.uz').forEach(el=>{const id=el.dataset.id;
     el.querySelector('.uzOk').onclick=async()=>{const nr=el.querySelector('.uzZ').value,w=pnum(el.querySelector('.uzW').value);if(!nr)return alert('Bitte einen Zähler wählen.');if(w==null)return alert('Bitte den Stand eintragen.');
       try{await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);a.zaehler=nr;a.wert=w;a.status='bestaetigt';a.bestaetigt=new Date().toISOString()},'Foto zugeordnet');await quittiere(id,true);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+    el.querySelector('.uzT').onclick=()=>{const nr=el.querySelector('.uzZ').value;if(!nr)return alert('Bitte oben den ausgebauten (alten) Zähler wählen.');
+      const a=D.abl.data.liste.find(x=>x.id===id);tauschDialog(D.stamm.data.zaehler.find(z=>z.nr===nr),{nr:a.gelesen||'',wert:pnum(el.querySelector('.uzW').value),datum:a.datum,id})};
     el.querySelector('.uzX').onclick=async()=>{if(!confirm('Foto verwerfen? Die Mieterin/der Mieter wird gebeten, neu zu fotografieren.'))return;
       try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Foto verworfen');await quittiere(id,false);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};});
   $$('.ztile').forEach(t=>t.onclick=()=>{if(t.dataset.w){V.tab=t.dataset.w;renderV();scrollTo(0,0)}else hauptzaehlerDialog()});
@@ -797,9 +800,53 @@ function zaehlerBody(z){
       ${a.claude?`<p class="hint">Erkannt: ${esc(a.claude)}</p>`:''}
       ${p.ok?'<p class="hint ok">✓ passt zum bisherigen Verbrauch</p>':p.hin.map(h=>`<p class="warn">⚠︎ ${esc(h)}</p>`).join('')}
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
+    ${z.ersetzt?`<p class="hint leer">Eingebaut am ${fd(z.ab)} für Zähler Nr. ${esc(z.ersetzt)}</p>`:''}
     <p class="hint leer">Nr. ${esc(z.nr)}${z.modell?' · '+esc(z.modell):''}${z.eichfrist?` · Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}${z.notiz?' · '+esc(z.notiz):''}</p>
     <table><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th><th></th></tr>
       ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
+}
+/* Zählertausch: alter Zähler bis Tauschtag (Endstand), neuer Zähler ab Tauschtag (Anfangsstand) – die Abrechnung zählt beide zusammen */
+const EICHJAHRE={kaltwasser:6,hauptwasser:6,warmwasser:5,waerme:5,heizstrom:8};
+function tauschDialog(z,vg={}){
+  const ht=z.art==='heizstrom',d0=vg.datum||today(),eich=String(+d0.slice(0,4)+(EICHJAHRE[z.art]||6))+'-12-31',e=esc(z.einheit||'');
+  const stand=(k,v)=>ht?`<div class="row"><div><label>HT (kWh)</label><input class="${k}HT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="${k}NT" inputmode="decimal"></div></div>`
+    :`<label>Stand (${e})</label><input class="${k}W" inputmode="decimal" value="${v!=null?String(v).replace('.',','):''}">`;
+  const m=modal('Zählertausch – '+esc(ohneEG(z.name)),`<div class="bk"><div class="bk-h"><span class="bk-t">Tauschtag</span></div><div class="bk-b">
+      <input type="date" class="tD" value="${d0}"><p class="hint">Der alte Zähler zählt bis einschließlich dieses Tages, der neue ab dem Folgetag.</p></div></div>
+    <div class="bk"><div class="bk-h"><span class="bk-t">Alter Zähler · Nr. ${esc(z.nr)}</span></div><div class="bk-b">${stand('a')}
+      <div class="knoepfe zWahl" style="grid-template-columns:1fr 1fr"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="tFa" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="tFa" hidden></label></div><p class="hint tFaN"></p></div></div>
+    <div class="bk"><div class="bk-h"><span class="bk-t">Neuer Zähler</span></div><div class="bk-b">
+      <label>Zählernummer</label><input class="tNr" value="${esc(vg.nr||'')}">
+      <div class="row"><div><label>Modell</label><input class="tMo" placeholder="z. B. Kamstrup flowIQ 2200"></div><div><label>Eichfrist bis</label><input type="date" class="tEi" value="${eich}"></div></div>
+      ${stand('n',vg.wert)}
+      ${vg.id?'<p class="hint">Das Foto der Mieterin/des Mieters wird als Anfangsstand übernommen.</p>':`<div class="knoepfe zWahl" style="grid-template-columns:1fr 1fr"><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="tFn" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*" class="tFn" hidden></label></div><p class="hint tFnN"></p>`}</div></div>
+    <p class="hint">Danach sehen die Mieter in der App den neuen Zähler. Die Abrechnung zählt den Verbrauch beider Zähler zusammen.</p>
+    <div class="knoepfe"><button class="btn tOk">Tausch speichern</button></div>`);
+  const sh=m.querySelector('.sheet');let fa=null,fn=null;
+  sh.querySelectorAll('.tFa').forEach(i=>i.onchange=()=>{fa=i.files[0]||fa;sh.querySelector('.tFaN').textContent=fa?fa.name:''});
+  sh.querySelectorAll('.tFn').forEach(i=>i.onchange=()=>{fn=i.files[0]||fn;sh.querySelector('.tFnN').textContent=fn?fn.name:''});
+  const lies=k=>ht?{ht:pnum(sh.querySelector(`.${k}HT`).value),nt:pnum(sh.querySelector(`.${k}NT`).value)}:{wert:pnum(sh.querySelector(`.${k}W`).value)};
+  const ok=x=>ht?x.ht!=null&&x.nt!=null:x.wert!=null;
+  sh.querySelector('.tOk').onclick=async()=>{
+    const D0=sh.querySelector('.tD').value,nr=sh.querySelector('.tNr').value.trim().replace(/\s+/g,''),alt=lies('a'),neu=lies('n');
+    if(!D0||!nr)return alert('Bitte Tauschtag und neue Zählernummer angeben.');
+    if(D.stamm.data.zaehler.some(x=>x.nr===nr))return alert('Diese Zählernummer ist schon gespeichert.');
+    if(!ok(alt)&&!confirm('Ohne Endstand des alten Zählers speichern? Der Verbrauch bis zum Tausch wird dann aus den übrigen Ablesungen geschätzt.'))return;
+    if(!ok(neu))return alert('Bitte den Anfangsstand des neuen Zählers eintragen.');
+    try{setStatus('Speichere Zählertausch …');const jahr=D0.slice(0,4),st=stamp();let pa=null,pn=null;
+      if(fa){pa=`fotos/${jahr}/tausch_${z.nr}_${st}.jpg`;await putFile(DATEN,pa,await shrink(fa,1600),'Foto Zählertausch (alt)')}
+      if(fn){pn=`fotos/${jahr}/tausch_${nr}_${st}.jpg`;await putFile(DATEN,pn,await shrink(fn,1600),'Foto Zählertausch (neu)')}
+      await saveD('stamm',x=>{const o=x.zaehler.find(y=>y.nr===z.nr);o.bis=D0;o.ersetzt_durch=nr;
+        const n={nr,wohnung:o.wohnung,art:o.art,einheit:o.einheit,name:o.name,modell:sh.querySelector('.tMo').value.trim(),eichfrist:sh.querySelector('.tEi').value||undefined,ab:D0,ersetzt:o.nr};
+        for(const k of ['ablesung_durch','aussen','notiz'])if(o[k]!=null)n[k]=o[k];x.zaehler.push(n)},`Zählertausch ${z.name}: ${z.nr} → ${nr}`);
+      await saveD('abl',x=>{const t=new Date().toISOString();
+        if(ok(alt))x.liste.push({id:`${z.nr}_tausch_${D0}`,zaehler:z.nr,datum:D0,status:'bestaetigt',quelle:'tausch',notiz:'Endstand beim Zählertausch',...alt,...(pa?{foto:pa}:{}),bestaetigt:t});
+        const v=vg.id&&x.liste.find(y=>y.id===vg.id);
+        if(v){Object.assign(v,{zaehler:nr,datum:D0,status:'bestaetigt',notiz:'Anfangsstand nach Zählertausch',bestaetigt:t},neu)}
+        else x.liste.push({id:`${nr}_tausch_${D0}`,zaehler:nr,datum:D0,status:'bestaetigt',quelle:'tausch',notiz:'Anfangsstand nach Zählertausch',...neu,...(pn?{foto:pn}:{}),bestaetigt:t})},'Zählerstände Zählertausch');
+      if(vg.id)await quittiere(vg.id,true);
+      for(const w of D.stamm.data.wohnungen)if(w.postfach&&(z.wohnung===w.id||z.ablesung_durch===w.id))try{await writeInfo(w)}catch(e){setStatus('⚠︎ Postfach: '+e.message)}
+      setStatus('Zählertausch gespeichert');m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
 }
 function zaehlerForm(z){const ht=z.art==='heizstrom';
   return `<h4 class="zN">Neuen Zählerstand übermitteln</h4>
@@ -807,7 +854,8 @@ function zaehlerForm(z){const ht=z.art==='heizstrom';
     <div class="zEin" hidden><p class="zFn hint"></p>
     <div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
     <div class="zWerte" hidden>${ht?'<div class="row"><div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div></div>':`<label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal">`}</div></div>
-    <div class="zHint"></div><button class="btn sm zOk">Speichern</button></div>`}
+    <div class="zHint"></div><button class="btn sm zOk">Speichern</button></div>
+    <div class="knoepfe" style="margin-top:14px"><button class="btn sm sec zTausch">⇄ Zähler tauschen</button></div>`}
 async function bestaetige(id,p){await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p||{},{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');quittiere(id,true);const a=D.abl.data.liste.find(x=>x.id===id);if(a)staendeFuerZaehler(a.zaehler)}
 /* Freundliche, konkrete Bitten an die Mieter, wenn ein Foto wiederholt werden muss (auch in scripts/import.py) */
 const WIEDERHOLEN={
@@ -826,6 +874,7 @@ async function quittiere(id,ok){
 }
 function bindZaehler(el,z,fertig){
   const nr=z.nr,fb=el.querySelector('[data-frei]');
+  const tb=el.querySelector('.zTausch');if(tb)tb.onclick=()=>tauschDialog(z);
   if(fb)fb.onclick=async()=>{fb.disabled=true;try{for(const a of vorschlaegeZ(nr))await bestaetige(a.id);setStatus('Freigegeben');fertig()}catch(e){setStatus('⚠︎ '+e.message);fb.disabled=false}};
   el.querySelectorAll('img[data-foto]').forEach(i=>{if(!i.src)fotoInto(i,DATEN,i.dataset.foto)});
   el.querySelectorAll('.fBtn').forEach(b=>b.onclick=()=>{const m=document.createElement('div');m.className='modal foto-m';
@@ -1239,7 +1288,7 @@ Die Kosten werden jeweils zu ${Math.round((st.heizung.grundanteil_heizung??.4)*1
 <p class="np"><button onclick="print()">Drucken / als PDF speichern</button></p></body></html>`;
 }
 
-function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>z.wohnung===wid||z.ablesung_durch===wid)}
+function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>(z.wohnung===wid||z.ablesung_durch===wid)&&!(z.bis&&z.bis<today()))}
 function wName(w){const mv=D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von))[0];const basis=w.name.replace(/\s*\(.*\)\s*$/,'');return mv?`${basis} (${mv.name.trim().split(/\s+/).pop()})`:basis}
 function aktMieter(wid){const t=today();return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&m.von<=t&&(!m.bis||m.bis>=t)).pop()||D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis).pop()}
 /* Bestätigte Stände der Zähler einer Wohnung ins Postfach – nur aus der Mietzeit des aktuellen Mieters ±14 Tage */
