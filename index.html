@@ -389,10 +389,10 @@ async function erfassungsStand(repo,zs){
     else setze(nr,'wdh',f.q.text||'Bitte noch einmal fotografieren.');
   }
   const offen=fotos.filter(f=>!f.q).length,zugeordnet=fotos.filter(f=>f.zaehler||(f.q&&f.q.zaehler)).map(f=>f.b).sort().pop()||'';
-  const unklar=fotos.filter(f=>f.q&&!f.zaehler&&!f.q.zaehler&&f.b>zugeordnet);
+  const unklar=fotos.filter(f=>f.q&&f.q.status!=='pruefung'&&!f.zaehler&&!f.q.zaehler&&f.b>zugeordnet),pruef=fotos.filter(f=>f.q&&f.q.status==='pruefung').length;
   const verschickt=fotos.filter(f=>f.q&&f.q.status==='erkannt').length;
   const alleOk=zs.length&&zs.every(z=>(zeilen.get(z.nr)||{}).st==='ok');
-  return {zeilen,offen,unklar:unklar.length,verschickt,alleOk,anzahl:fotos.length};
+  return {zeilen,offen,unklar:unklar.length,pruef,verschickt,alleOk,anzahl:fotos.length};
 }
 const TOL_M=7;
 async function erfassung(box,opts){
@@ -404,6 +404,7 @@ async function erfassung(box,opts){
     const erf=zs.filter(z=>{const e=s.zeilen.get(z.nr);return e?e.st!=='wdh':aktuell(z)}).length;
     const meld=s.offen?['lauf',`<span class="spin"></span> ${s.offen===1?'Ein Foto wird':s.offen+' Fotos werden'} verarbeitet …`]
       :s.unklar?['wdh',`${BOLT} Ein Foto konnte keinem Zähler zugeordnet werden – bitte so fotografieren, dass Zählernummer und Stand zu sehen sind.`]
+      :s.pruef?['send',`📨 ${s.pruef===1?'Ein Foto zeigt':s.pruef+' Fotos zeigen'} einen Zähler, der noch nicht Ihrer Wohnung zugeordnet ist – der Vermieter prüft das.`]
       :s.alleOk?['ok','Erfassung abgeschlossen – alle Zählerstände sind übernommen.']
       :s.verschickt?['send',`📨 Ausgelesen und an den Vermieter verschickt · ${erf} von ${zs.length} Zählern erfasst`]
       :s.anzahl?['send',`${erf} von ${zs.length} Zählern erfasst`]:null;
@@ -572,11 +573,12 @@ async function ladeNachrichten(neu){
 }
 const ungelesen=w=>{const s=gelesen()[w.postfach]||'';return (V.msgs[w.postfach]||[]).filter(m=>m.von!=='vermieter'&&m._n>s).length};
 const vorschlaegeZ=nr=>D.abl.data.liste.filter(a=>a.status==='vorschlag'&&a.zaehler===nr);
+const unzugeordnet=()=>D.abl.data.liste.filter(a=>a.status==='unzugeordnet');
 const vorschlaegeW=wid=>zaehlerFuer(wid).flatMap(z=>vorschlaegeZ(z.nr));
 function navV(){
   const st=D.stamm.data,bv=D.bel.data.liste.filter(b=>b.status==='vorschlag').length;
   const n=w=>vorschlaegeW(w.id).length+ungelesen(w);
-  knopfzeile([{t:'akt',label:'Aktuell',bdg:bv},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
+  knopfzeile([{t:'akt',label:'Aktuell',bdg:bv+unzugeordnet().length},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
     {t:'kal',label:ICON_KAL,rund:1,title:'Abrechnungen'},{t:'haus',label:'i',rund:1,info:1,title:'Haus und App'}],V.tab,t=>{if(t===V.tab&&st.wohnungen.some(w=>w.id===t))V.mSicht=!V.mSicht;else V.mSicht=false;V.tab=t;renderV()});
 }
 function renderV(){
@@ -602,6 +604,8 @@ function bindSp(root=document,beimOeffnen={}){
 const ohneW=(t,wid)=>String(t).replace(new RegExp('\\s*\\b'+wid+'\\b','g'),'').trim();
 
 /* ---------- Aktuell: Stand der Zählerstände + Belege des laufenden Jahres ---------- */
+async function ladeUzFotos(){for(const b of $$('.uzF')){if(b.dataset.geladen)continue;b.dataset.geladen=1;
+  try{const bl=await getRaw(DATEN,b.dataset.foto);b.innerHTML=`<img src="${URL.createObjectURL(new Blob([bl],{type:'image/jpeg'}))}" alt="Zählerfoto" style="width:100%;border-radius:10px">`}catch(e){b.textContent='Foto nicht ladbar: '+e.message}}}
 function vAktuell(){
   const heute=today(),jh=+heute.slice(0,4),mon=+heute.slice(5,7);
   if(!V.offenInit){V.offenInit=1;V.offen.add('bel'+jh);V.offen.add('zst'+jh)}
@@ -609,9 +613,19 @@ function vAktuell(){
   const jahre=[String(jh)];if(mon===12)jahre.push(String(jh+1));
   $('#main').innerHTML=
     (bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'automatisch ausgelesen – bitte prüfen',neu:bv.length,body:bv.map(belegVorschlagHTML).join('')}):'')+
+    (unzugeordnet().length?sp({id:'unzug',titel:'Fotos ohne Zähler',unter:'Zählernummer unbekannt – bitte zuordnen',neu:unzugeordnet().length,
+      body:unzugeordnet().map(a=>`<div class="item uz" data-id="${esc(a.id)}"><div class="uzF" data-foto="${esc(a.foto)}"></div>
+        <p class="hint">${esc(a.von||'')}${a.datum?' · '+fd(a.datum):''}${a.gelesen?` · auf dem Foto: Nr. <b>${esc(a.gelesen)}</b>`:''}</p>${a.claude?`<p class="hint">${esc(a.claude)}</p>`:''}
+        <div class="row"><div><select class="uzZ"><option value="">Zähler wählen …</option>${D.stamm.data.zaehler.map(z=>`<option value="${z.nr}">${esc(z.name)} (${esc(z.nr)})</option>`).join('')}</select></div><div><input class="uzW" inputmode="decimal" value="${a.wert!=null?num(a.wert,3):''}" placeholder="Stand"></div></div>
+        <div class="knoepfe"><button class="btn sm uzOk">Zuordnen</button><button class="btn sm sec uzX">Verwerfen</button></div></div>`).join('')}):'')+
     zaehlerStandKarte(String(jh))+
     jahre.map(j=>belegJahrKarte(j)).join('');
-  bindSp($('#main'));bindBelegVorschlaege();bindBelegKacheln();
+  bindSp($('#main'),{unzug:ladeUzFotos});if(V.offen.has('unzug'))ladeUzFotos();bindBelegVorschlaege();bindBelegKacheln();
+  $$('.uz').forEach(el=>{const id=el.dataset.id;
+    el.querySelector('.uzOk').onclick=async()=>{const nr=el.querySelector('.uzZ').value,w=pnum(el.querySelector('.uzW').value);if(!nr)return alert('Bitte einen Zähler wählen.');if(w==null)return alert('Bitte den Stand eintragen.');
+      try{await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);a.zaehler=nr;a.wert=w;a.status='bestaetigt';a.bestaetigt=new Date().toISOString()},'Foto zugeordnet');await quittiere(id,true);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+    el.querySelector('.uzX').onclick=async()=>{if(!confirm('Foto verwerfen? Die Mieterin/der Mieter wird gebeten, neu zu fotografieren.'))return;
+      try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Foto verworfen');await quittiere(id,false);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};});
   $$('.ztile').forEach(t=>t.onclick=()=>{if(t.dataset.w){V.tab=t.dataset.w;renderV();scrollTo(0,0)}else hauptzaehlerDialog()});
 }
 /* Stichtage (Ablesung ±7 Tage): Beginn der eigenen Abrechnung, Übergaben, Jahresende – je Wohnung */
