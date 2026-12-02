@@ -189,6 +189,7 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 .sp.innen .abrZ{padding:0;border:0}.abrT{flex:1;min-width:0;font-size:14px}
 .abrMv{font-weight:700;font-size:13px;margin:6px 0 0}
 .pill.p-offen{background:#fee2e2;color:#991b1b}.pill.p-ok{background:#dcfce7;color:#166534}
+.wx{display:inline-flex;vertical-align:-2px;margin-left:6px}tr.altZ td{color:var(--mute)}
 .abschl{margin:10px 0 2px}.ab4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ab4 .btn{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px;font-size:13px}.ab4 .btn svg{margin:0}.abInfo{margin:6px 0 0}
 table.kvT th{font-size:12.5px;color:var(--mute);font-weight:600}table.kvT td{font-size:13.5px}table.kvT td.n,table.kvT th.n{padding-right:8px;white-space:nowrap}table.kvT td:first-child{overflow-wrap:anywhere}table.vsT td{vertical-align:top;font-size:13px;padding:7px 2px}.vsN{display:flex;gap:8px;font-size:12.5px;white-space:nowrap}.vsN span{color:var(--mute);width:64px;flex:0 0 64px;overflow:hidden;text-overflow:ellipsis}span.ok{color:var(--ok)}span.err{color:var(--err)}
 .frM{margin-bottom:10px}.frM .abrZ{margin-top:6px}
@@ -355,6 +356,8 @@ const ICON_CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 const ICON_CLIP='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2l-8.9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.2-8.2"/></svg>';
 const ICON_STIFT='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 const ICON_PLUS='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
+const ICON_AUS='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>';
+const ICON_EIN='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>';
 const ICON_BILD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="18" height="17" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20.5"/></svg>';
 const BOLT='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg>';
 const MARK={leer:'',wdh:`<span class="mk" title="bitte noch einmal fotografieren">${BOLT}</span>`,erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
@@ -529,7 +532,7 @@ async function renderThread(repo,ich,name){
    Knopfzeile Aktuell · EG1 · EG2 · 📅 Abrechnung · ⓘ Haus,
    Inhalte als Karten (Kopf mit Titel in Großbuchstaben, Körper klappt auf)
    ===================================================================== */
-const V={tab:'akt',offen:new Set(),msgs:{},abrList:null};
+const V={tab:'akt',offen:new Set(),msgs:{},abrList:null,uzGezeigt:new Set()};
 const SEEN='nk.gelesen';
 const gelesen=()=>{try{return JSON.parse(localStorage.getItem(SEEN)||'{}')}catch{return{}}};
 const merkeGelesen=(k,n)=>{const g=gelesen();g[k]=n;localStorage.setItem(SEEN,JSON.stringify(g))};
@@ -604,6 +607,22 @@ function bindSp(root=document,beimOeffnen={}){
 const ohneW=(t,wid)=>String(t).replace(new RegExp('\\s*\\b'+wid+'\\b','g'),'').trim();
 
 /* ---------- Aktuell: Stand der Zählerstände + Belege des laufenden Jahres ---------- */
+function unbekanntDialog(id){
+  const a=D.abl.data.liste.find(x=>x.id===id);if(!a)return;
+  const zs=D.stamm.data.zaehler.filter(aktivZ),ein=z=>esc(z.einheit||'');
+  const m=modal('Unbekannter Zähler',`<div class="uzF" data-foto="${esc(a.foto)}"></div>
+    <p>${esc(a.von||'')} hat am ${fd(a.datum)} einen Zähler fotografiert, der nicht gespeichert ist${a.gelesen?`: Nr. <b>${esc(a.gelesen)}</b>`:''}${a.wert!=null?`, Stand <b>${String(a.wert).replace('.',',')}</b>`:''}.</p>
+    <label>Welcher Zähler wurde ersetzt?</label><select class="uzZ"><option value="">bitte wählen …</option>${zs.map(z=>`<option value="${z.nr}">${esc(z.name)} (Nr. ${esc(z.nr)})</option>`).join('')}</select>
+    <div class="knoepfe"><button class="btn uzT">Weiter zum Zählertausch</button></div>
+    <details class="uzMehr"><summary class="hint">Kein Tausch?</summary>
+      <div class="knoepfe"><button class="btn sm sec uzOk">Nummer nur falsch gelesen – Stand dem gewählten Zähler zuordnen</button><button class="btn sm sec uzX">Foto verwerfen</button></div></details>`);
+  ladeUzFotos();const sh=m.querySelector('.sheet'),wahl=()=>D.stamm.data.zaehler.find(z=>z.nr===sh.querySelector('.uzZ').value);
+  sh.querySelector('.uzT').onclick=()=>{const z=wahl();if(!z)return alert('Bitte den ausgebauten Zähler wählen.');m.zu();tauschDialog(z,{nr:a.gelesen||'',wert:a.wert,datum:a.datum,id})};
+  sh.querySelector('.uzOk').onclick=async()=>{const z=wahl();if(!z)return alert('Bitte oben den Zähler wählen.');if(a.wert==null)return alert('Kein Stand erkannt – bitte über die Zählerkarte eintragen.');
+    try{await saveD('abl',d=>{const x=d.liste.find(x=>x.id===id);x.zaehler=z.nr;x.status='bestaetigt';x.bestaetigt=new Date().toISOString()},'Foto zugeordnet');await quittiere(id,true);m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+  sh.querySelector('.uzX').onclick=async()=>{if(!confirm('Foto verwerfen? Die Mieterin/der Mieter wird gebeten, neu zu fotografieren.'))return;
+    try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Foto verworfen');await quittiere(id,false);m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+}
 async function ladeUzFotos(){for(const b of $$('.uzF')){if(b.dataset.geladen)continue;b.dataset.geladen=1;
   try{const bl=await getRaw(DATEN,b.dataset.foto);b.innerHTML=`<img src="${URL.createObjectURL(new Blob([bl],{type:'image/jpeg'}))}" alt="Zählerfoto" style="width:100%;border-radius:10px">`}catch(e){b.textContent='Foto nicht ladbar: '+e.message}}}
 function vAktuell(){
@@ -613,22 +632,13 @@ function vAktuell(){
   const jahre=[String(jh)];if(mon===12)jahre.push(String(jh+1));
   $('#main').innerHTML=
     (bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'automatisch ausgelesen – bitte prüfen',neu:bv.length,body:bv.map(belegVorschlagHTML).join('')}):'')+
-    (unzugeordnet().length?sp({id:'unzug',titel:'Fotos ohne Zähler',unter:'Zählernummer unbekannt – bitte zuordnen',neu:unzugeordnet().length,
-      body:unzugeordnet().map(a=>`<div class="item uz" data-id="${esc(a.id)}"><div class="uzF" data-foto="${esc(a.foto)}"></div>
-        <p class="hint">${esc(a.von||'')}${a.datum?' · '+fd(a.datum):''}${a.gelesen?` · auf dem Foto: Nr. <b>${esc(a.gelesen)}</b>`:''}</p>${a.claude?`<p class="hint">${esc(a.claude)}</p>`:''}
-        <div class="row"><div><select class="uzZ"><option value="">Zähler wählen …</option>${D.stamm.data.zaehler.map(z=>`<option value="${z.nr}">${esc(z.name)} (${esc(z.nr)})</option>`).join('')}</select></div><div><input class="uzW" inputmode="decimal" value="${a.wert!=null?num(a.wert,3):''}" placeholder="Stand"></div></div>
-        <div class="knoepfe"><button class="btn sm uzOk">Zuordnen</button><button class="btn sm sec uzT">⇄ Neuer Zähler</button><button class="btn sm sec uzX">Verwerfen</button></div>
-        <p class="hint">„Neuer Zähler“: oben den ausgebauten Zähler wählen – dann wird ein Zählertausch erfasst.</p></div>`).join('')}):'')+
+    (unzugeordnet().length?sp({id:'unzug',titel:'Unbekannte Zähler',unter:'Foto mit unbekannter Zählernummer',neu:unzugeordnet().length,
+      body:unzugeordnet().map(a=>`<div class="item"><b>${esc(a.von||'')}</b> · ${fd(a.datum)}${a.gelesen?` · Nr. ${esc(a.gelesen)}`:''}<div class="knoepfe"><button class="btn sm uzGo" data-id="${esc(a.id)}">Zuordnen …</button></div></div>`).join('')}):'')+
     zaehlerStandKarte(String(jh))+
     jahre.map(j=>belegJahrKarte(j)).join('');
-  bindSp($('#main'),{unzug:ladeUzFotos});if(V.offen.has('unzug'))ladeUzFotos();bindBelegVorschlaege();bindBelegKacheln();
-  $$('.uz').forEach(el=>{const id=el.dataset.id;
-    el.querySelector('.uzOk').onclick=async()=>{const nr=el.querySelector('.uzZ').value,w=pnum(el.querySelector('.uzW').value);if(!nr)return alert('Bitte einen Zähler wählen.');if(w==null)return alert('Bitte den Stand eintragen.');
-      try{await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);a.zaehler=nr;a.wert=w;a.status='bestaetigt';a.bestaetigt=new Date().toISOString()},'Foto zugeordnet');await quittiere(id,true);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
-    el.querySelector('.uzT').onclick=()=>{const nr=el.querySelector('.uzZ').value;if(!nr)return alert('Bitte oben den ausgebauten (alten) Zähler wählen.');
-      const a=D.abl.data.liste.find(x=>x.id===id);tauschDialog(D.stamm.data.zaehler.find(z=>z.nr===nr),{nr:a.gelesen||'',wert:pnum(el.querySelector('.uzW').value),datum:a.datum,id})};
-    el.querySelector('.uzX').onclick=async()=>{if(!confirm('Foto verwerfen? Die Mieterin/der Mieter wird gebeten, neu zu fotografieren.'))return;
-      try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Foto verworfen');await quittiere(id,false);renderV()}catch(e){setStatus('⚠︎ '+e.message)}};});
+  bindSp($('#main'));bindBelegVorschlaege();bindBelegKacheln();
+  $$('.uzGo').forEach(b=>b.onclick=()=>unbekanntDialog(b.dataset.id));
+  const uz=unzugeordnet().find(a=>!V.uzGezeigt.has(a.id));if(uz){V.uzGezeigt.add(uz.id);unbekanntDialog(uz.id)}
   $$('.ztile').forEach(t=>t.onclick=()=>{if(t.dataset.w){V.tab=t.dataset.w;renderV();scrollTo(0,0)}else hauptzaehlerDialog()});
 }
 /* Stichtage (Ablesung ±7 Tage): Beginn der eigenen Abrechnung, Übergaben, Jahresende – je Wohnung */
@@ -791,7 +801,11 @@ function zaehlerKarte(z,wid){
 function zaehlerBody(z){
   const abl=D.abl.data.liste,ht=z.art==='heizstrom',abgel=z.eichfrist&&z.eichfrist<today();
   const vs=vorschlaegeZ(z.nr).sort((a,b)=>(b.eingang||'').localeCompare(a.eingang||''));
-  const rs=abl.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen'&&a.status!=='vorschlag').sort((a,b)=>b.datum.localeCompare(a.datum)).slice(0,6);
+  const kette=[z];for(let v=z;v&&v.ersetzt;){v=D.stamm.data.zaehler.find(x=>x.nr===v.ersetzt);if(v)kette.push(v)}
+  const rs=abl.filter(a=>kette.some(k=>k.nr===a.zaehler)&&a.status!=='verworfen'&&a.status!=='vorschlag').sort((a,b)=>b.datum.localeCompare(a.datum)||(a.zaehler===z.nr?-1:1)).slice(0,8);
+  const wechsel=a=>{const k=kette.find(k=>k.nr===a.zaehler);
+    if(k&&k.bis&&a.datum===k.bis)return `<span class="wx aus" title="ausgebaut: Nr. ${esc(k.nr)}">${ICON_AUS}</span>`;
+    if(k&&k.ersetzt&&a.datum===k.ab)return `<span class="wx ein" title="eingebaut: Nr. ${esc(k.nr)}">${ICON_EIN}</span>`;return ''};
   return `${vs.map(a=>{const p=plausibel(a);return `<div class="item vs" data-id="${esc(a.id)}"><b>Neu: ${fd(a.datum)}</b> <span class="hint">von ${esc(a.von||a.quelle)}</span>
       ${a.foto?`<img class="foto" data-foto="${esc(a.foto)}">`:''}${a.foto2?`<img class="foto" data-foto="${esc(a.foto2)}">`:''}
       <div class="row"><div><label>Datum</label><input type="date" class="eD" value="${esc(a.datum)}"></div>
@@ -800,10 +814,10 @@ function zaehlerBody(z){
       ${a.claude?`<p class="hint">Erkannt: ${esc(a.claude)}</p>`:''}
       ${p.ok?'<p class="hint ok">✓ passt zum bisherigen Verbrauch</p>':p.hin.map(h=>`<p class="warn">⚠︎ ${esc(h)}</p>`).join('')}
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
-    ${z.ersetzt?(()=>{const e=abl.filter(a=>a.zaehler===z.ersetzt&&a.status==='bestaetigt'&&a.wert!=null).sort((a,b)=>a.datum.localeCompare(b.datum)).pop();return `<p class="hint leer">Eingebaut am ${fd(z.ab)} für Zähler Nr. ${esc(z.ersetzt)}${e?` (Endstand ${num(e.wert,3)} ${esc(z.einheit||'')} am ${fd(e.datum)})`:''}</p>`})():''}
+    ${false&&z.ersetzt?(()=>{const e=abl.filter(a=>a.zaehler===z.ersetzt&&a.status==='bestaetigt'&&a.wert!=null).sort((a,b)=>a.datum.localeCompare(b.datum)).pop();return `<p class="hint leer">Eingebaut am ${fd(z.ab)} für Zähler Nr. ${esc(z.ersetzt)}${e?` (Endstand ${num(e.wert,3)} ${esc(z.einheit||'')} am ${fd(e.datum)})`:''}</p>`})():''}
     <p class="hint leer">Nr. ${esc(z.nr)}${z.modell?' · '+esc(z.modell):''}${z.eichfrist?` · Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}${z.notiz?' · '+esc(z.notiz):''}</p>
     <table><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th><th></th></tr>
-      ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
+      ${rs.map(a=>`<tr${a.zaehler!==z.nr?' class="altZ"':''}><td>${fd(a.datum)}${wechsel(a)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?(z.einheit==='MWh'?num(a.wert,3):Number(a.wert).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:3})):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
 }
 /* Zählertausch: alter Zähler bis Tauschtag (Endstand), neuer Zähler ab Tauschtag (Anfangsstand) – die Abrechnung zählt beide zusammen */
 const EICHJAHRE={kaltwasser:6,hauptwasser:6,warmwasser:5,waerme:5,heizstrom:8};
@@ -855,7 +869,7 @@ function zaehlerForm(z){const ht=z.art==='heizstrom';
     <div class="row"><div><label>Datum</label><input type="date" class="zD" value="${today()}"></div>
     <div class="zWerte" hidden>${ht?'<div class="row"><div><label>HT (kWh)</label><input class="zHT" inputmode="decimal"></div><div><label>NT (kWh)</label><input class="zNT" inputmode="decimal"></div></div>':`<label>Stand (${esc(z.einheit)})</label><input class="zW" inputmode="decimal">`}</div></div>
     <div class="zHint"></div><button class="btn sm zOk">Speichern</button></div>
-    <div class="knoepfe" style="margin-top:14px"><button class="btn sm sec zTausch">⇄ Zähler tauschen</button></div>`}
+`}
 async function bestaetige(id,p){await saveD('abl',d=>{const a=d.liste.find(x=>x.id===id);Object.assign(a,p||{},{status:'bestaetigt',bestaetigt:new Date().toISOString()})},'Zählerstand bestätigt');quittiere(id,true);const a=D.abl.data.liste.find(x=>x.id===id);if(a)staendeFuerZaehler(a.zaehler)}
 /* Freundliche, konkrete Bitten an die Mieter, wenn ein Foto wiederholt werden muss (auch in scripts/import.py) */
 const WIEDERHOLEN={
