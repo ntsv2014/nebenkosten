@@ -666,7 +666,7 @@ function gruppenStatus(zs,tage){
   return {st,fertig,n,naechst};
 }
 function zaehlerStandKarte(j){
-  const st=D.stamm.data,zs=st.zaehler;
+  const st=D.stamm.data,zs=st.zaehler.filter(aktivZ);
   const gr=[...st.wohnungen.map(w=>({titel:kurz(w.id),e:'🏠',w:w.id,zs:zs.filter(z=>z.wohnung===w.id)})),
     {titel:'Heizstrom',e:'⚡',w:(zs.find(z=>z.art==='heizstrom')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='heizstrom')},
     {titel:'Haupt\u00adwasser',e:'💧',w:(zs.find(z=>z.art==='hauptwasser')||{}).ablesung_durch,zs:zs.filter(z=>z.art==='hauptwasser')}].filter(g=>g.zs.length);
@@ -677,7 +677,7 @@ function zaehlerStandKarte(j){
     body:`<div class="tiles k4">${gr.map(g=>{const x=txt(g);return `<button class="tile ztile st-${x.st}" data-w="${g.w||''}"><span class="e">${g.e}</span>${esc(g.titel)}${neu(g)?`<span class="rb">${neu(g)}</span>`:''}<span class="sx">${[STTXT[x.st][0],esc(x.t)].filter(Boolean).join(' ')}</span></button>`}).join('')}</div>`});
 }
 function hauptzaehlerDialog(){
-  const z=D.stamm.data.zaehler.find(z=>z.art==='hauptwasser');if(!z)return;
+  const z=D.stamm.data.zaehler.find(z=>z.art==='hauptwasser'&&aktivZ(z));if(!z)return;
   const m=modal(esc(z.name),zaehlerBody(z)+`<div class="zrF">${zaehlerForm(z)}</div>`);bindZaehler(m.querySelector('.sheet'),z,()=>{m.zu();hauptzaehlerDialog()});
 }
 function modal(titel,inhalt,beimSchliessen){
@@ -800,7 +800,7 @@ function zaehlerBody(z){
       ${a.claude?`<p class="hint">Erkannt: ${esc(a.claude)}</p>`:''}
       ${p.ok?'<p class="hint ok">✓ passt zum bisherigen Verbrauch</p>':p.hin.map(h=>`<p class="warn">⚠︎ ${esc(h)}</p>`).join('')}
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
-    ${z.ersetzt?`<p class="hint leer">Eingebaut am ${fd(z.ab)} für Zähler Nr. ${esc(z.ersetzt)}</p>`:''}
+    ${z.ersetzt?(()=>{const e=abl.filter(a=>a.zaehler===z.ersetzt&&a.status==='bestaetigt'&&a.wert!=null).sort((a,b)=>a.datum.localeCompare(b.datum)).pop();return `<p class="hint leer">Eingebaut am ${fd(z.ab)} für Zähler Nr. ${esc(z.ersetzt)}${e?` (Endstand ${num(e.wert,3)} ${esc(z.einheit||'')} am ${fd(e.datum)})`:''}</p>`})():''}
     <p class="hint leer">Nr. ${esc(z.nr)}${z.modell?' · '+esc(z.modell):''}${z.eichfrist?` · Eichfrist <span class="${abgel?'err':''}">${fd(z.eichfrist)}</span>`:''}${z.notiz?' · '+esc(z.notiz):''}</p>
     <table><tr><th>Datum</th>${ht?'<th class="n">HT</th><th class="n">NT</th>':`<th class="n">Stand (${esc(z.einheit)})</th>`}<th></th><th></th></tr>
       ${rs.map(a=>`<tr><td>${fd(a.datum)}</td>${ht?`<td class="n">${a.ht??''}</td><td class="n">${a.nt??''}</td>`:`<td class="n">${a.wert!=null?num(a.wert,z.einheit==='MWh'?3:2):''}</td>`}<td>${a.status==='bestaetigt'?'':`<span class="pill">${esc(a.status==='geschaetzt'?'geschätzt':a.status)}</span>`}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:a.quelle?`<span class="qu">${esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtw.'}[a.quelle]||'')}</span>`:''}</td></tr>`).join('')}</table>`;
@@ -1187,7 +1187,7 @@ function katStatus(kat,j){
   return {st,bs,summe,teilweise};
 }
 function heizZaehlerOk(jahr){
-  const z=D.stamm.data.zaehler.find(z=>z.art==='heizstrom');if(!z)return null;
+  const z=D.stamm.data.zaehler.find(z=>z.art==='heizstrom'&&aktivZ(z));if(!z)return null;
   const abl=D.abl.data.liste,a=NK.valueAt(abl,z.nr,NK.dn(jahr+'-01-01'),'ht'),e=NK.valueAt(abl,z.nr,NK.dn(jahr+'-12-31')+1,'ht');
   return a&&e?(a.art==='abgelesen'&&e.art==='abgelesen'?'abgelesen':'teils geschätzt'):null;
 }
@@ -1288,7 +1288,8 @@ Die Kosten werden jeweils zu ${Math.round((st.heizung.grundanteil_heizung??.4)*1
 <p class="np"><button onclick="print()">Drucken / als PDF speichern</button></p></body></html>`;
 }
 
-function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>(z.wohnung===wid||z.ablesung_durch===wid)&&!(z.bis&&z.bis<today()))}
+const aktivZ=z=>!(z.bis&&z.bis<today());
+function zaehlerFuer(wid){return D.stamm.data.zaehler.filter(z=>(z.wohnung===wid||z.ablesung_durch===wid)&&aktivZ(z))}
 function wName(w){const mv=D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===w.id).sort((a,b)=>b.von.localeCompare(a.von))[0];const basis=w.name.replace(/\s*\(.*\)\s*$/,'');return mv?`${basis} (${mv.name.trim().split(/\s+/).pop()})`:basis}
 function aktMieter(wid){const t=today();return D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&m.von<=t&&(!m.bis||m.bis>=t)).pop()||D.stamm.data.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis).pop()}
 /* Bestätigte Stände der Zähler einer Wohnung ins Postfach – nur aus der Mietzeit des aktuellen Mieters ±14 Tage */
