@@ -74,6 +74,10 @@ details.jahr.akt{border-color:var(--hdr)}details.jahr.akt>summary{background:var
 .st-teil{border-color:#d97706}.st-teil .sx{color:#d97706}.st-fehlt{border-color:#dc2626}.st-fehlt .sx{color:#dc2626}
 .st-offen,.st-opt{border-color:#9ca3af;border-style:dashed}.st-offen .sx,.st-opt .sx{color:var(--mute)}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid;margin:0 4px 0 8px;vertical-align:-1px}.lg.ok{border-color:#16a34a;margin-left:0}.lg.abw{border-color:#d97706}.lg.fehlt{border-color:#dc2626;border-style:dashed}.lg.offen{border-color:#9ca3af;border-style:dashed}
+.bildOv{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:30;display:flex;align-items:center;justify-content:center;overflow:auto}
+.bildOv img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom}
+.bildX,.bildDl{position:fixed;top:calc(10px + env(safe-area-inset-top));background:rgba(255,255,255,.9);color:#000;border:0;border-radius:20px;padding:8px 14px;font:inherit;text-decoration:none}
+.bildX{right:10px}.bildDl{left:10px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
 .sheet .item{background:var(--card)}
@@ -262,6 +266,17 @@ async function getRaw(repo,path){
   if(!r.ok) throw new Error('Datei nicht gefunden ('+r.status+')');
   return await r.blob();
 }
+const mimeVon=p=>/\.pdf$/i.test(p)?'application/pdf':/\.png$/i.test(p)?'image/png':/\.(jpe?g)$/i.test(p)?'image/jpeg':'application/octet-stream';
+async function zeigeDatei(pfad,repo=DATEN){
+  const ov=document.createElement('div');ov.className='bildOv';ov.innerHTML='<p class="hint" style="color:#fff">Lade …</p>';
+  const zu=()=>{ov.remove();removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')zu()};
+  const typ=mimeVon(pfad),bild=/^image\//.test(typ);if(bild){document.body.appendChild(ov);ov.onclick=zu;addEventListener('keydown',esc_)}
+  try{const bl=await getRaw(repo,pfad);const u=URL.createObjectURL(new Blob([bl],{type:typ}));
+    if(bild){ov.innerHTML=`<img src="${u}" alt="Unterlage"><a class="bildDl" href="${u}" download="${esc(pfad.split('/').pop())}">Speichern</a><button class="bildX" aria-label="Schließen">✕</button>`;
+      ov.querySelector('img').onclick=e=>e.stopPropagation();ov.querySelector('.bildDl').onclick=e=>e.stopPropagation()}
+    else{const l=document.createElement('a');l.href=u;l.download=pfad.split('/').pop();l.target='_blank';document.body.appendChild(l);l.click();l.remove()}
+  }catch(e){zu();setStatus('⚠︎ '+e.message)}
+}
 async function listDir(repo,path){
   const r=await fetch(capi(repo,path)+'?t='+Date.now(),{headers:hdr()});
   return r.ok?await r.json():[];
@@ -281,7 +296,7 @@ async function shrink(file,max=2000){
 const stamp=()=>new Date().toISOString().replace(/[-:]/g,'').replace('T','_').slice(0,15)+'_'+Math.random().toString(36).slice(2,6);
 const blobUrls={};
 async function fotoInto(img,repo,path){
-  try{const k=repo+'/'+path;blobUrls[k]=blobUrls[k]||URL.createObjectURL(await getRaw(repo,path));img.src=blobUrls[k];img.onclick=()=>open(blobUrls[k])}catch{img.alt='Foto nicht ladbar'}
+  try{const k=repo+'/'+path;blobUrls[k]=blobUrls[k]||URL.createObjectURL(await getRaw(repo,path));img.src=blobUrls[k];img.onclick=()=>zeigeDatei(path,repo)}catch{img.alt='Foto nicht ladbar'}
 }
 
 /* ---------- Daten des Vermieters (JSON mit sha, bei Konflikt neu laden) ---------- */
@@ -737,7 +752,7 @@ const belegVorschlagHTML=b=>`<div class="item bv" data-bid="${esc(b.id)}"><b>${e
   <div class="knoepfe"><button class="btn sm bvOk">Übernehmen</button><button class="btn sm sec bvNo">Verwerfen</button></div></div>`;
 function bindBelegVorschlaege(){
   $$('.bv').forEach(el=>{const id=el.dataset.bid,b0=D.bel.data.liste.find(x=>x.id===id);bindFelder(el);
-    const o=el.querySelector('.bvOpen');if(o)o.onclick=async e=>{e.preventDefault();try{open(URL.createObjectURL(await getRaw(DATEN,b0.datei)))}catch(x){setStatus('⚠︎ '+x.message)}};
+    const o=el.querySelector('.bvOpen');if(o)o.onclick=async e=>{e.preventDefault();try{await zeigeDatei(b0.datei)}catch(x){setStatus('⚠︎ '+x.message)}};
     el.querySelector('.bvOk').onclick=async()=>{const b=leseFelder(el);if(!b)return;
       try{await saveD('bel',d=>{const x=d.liste.find(y=>y.id===id);delete x.wohnung;delete x.notiz;Object.assign(x,b);delete x.status;delete x.claude;x.bestaetigt=new Date().toISOString()},'Beleg bestätigt');setStatus('Beleg übernommen');renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
     el.querySelector('.bvNo').onclick=async()=>{if(!confirm('Diesen Vorschlag verwerfen?'))return;
@@ -1015,8 +1030,7 @@ function abrZeile(a,mitJahr=true){const g=a.ergebnis==null?'':a.ergebnis<0?`Guth
     ${a.notiz?`<p class="hint" style="margin:2px 0 0">${esc(a.notiz)}</p>`:''}
     ${a.ergebnis!=null&&!a.ausgeglichen?`<div class="abschl" data-mv="${a.mv.id}" data-i="${a.i}"><div class="ab4"><button class="btn sm abOk">Abschluss</button><label class="btn sm sec">${ICON_CAM}Foto<input type="file" accept="image/*" capture="environment" class="abF" hidden></label><label class="btn sm sec">${ICON_CLIP}Datei<input type="file" accept="image/*,application/pdf" class="abF" hidden></label><button class="btn sm sec abN">${ICON_STIFT}Notiz</button></div><p class="hint abInfo"></p></div>`:''}`}
 function bindAbr(root){
-  const zeige=async(pfad,typ)=>{try{setStatus('Lade …');const bl=await getRaw(DATEN,pfad);setStatus('');
-    const u=URL.createObjectURL(new Blob([bl],{type:typ||(/\.pdf$/i.test(pfad)?'application/pdf':'image/jpeg')}));const l=document.createElement('a');l.href=u;l.download=pfad.split('/').pop();l.target='_blank';document.body.appendChild(l);l.click();l.remove()}catch(e){setStatus('⚠︎ '+e.message)}};
+  const zeige=pfad=>zeigeDatei(pfad);
   root.querySelectorAll('.pdfB').forEach(b=>b.onclick=()=>zeige(b.dataset.pdf,'application/pdf'));
   root.querySelectorAll('.nwB').forEach(b=>b.onclick=()=>zeige(b.dataset.nw));
   root.querySelectorAll('.abschl').forEach(box=>{const mv=box.dataset.mv,i=+box.dataset.i;let datei=null,notiz='';
@@ -1296,7 +1310,7 @@ function katDialog(kat,j){
   m.querySelector('.mX').onclick=zu;m.onclick=e=>{if(e.target===m)zu()};
   const binde=el=>{bindFelder(el);const id=el.dataset.bid;let datei=null;
     const b0=id?D.bel.data.liste.find(x=>x.id===id):null;
-    const o=el.querySelector('.bOpen');if(o)o.onclick=async e=>{e.preventDefault();try{open(URL.createObjectURL(await getRaw(DATEN,b0.datei)))}catch(x){setStatus('⚠︎ '+x.message)}};
+    const o=el.querySelector('.bOpen');if(o)o.onclick=async e=>{e.preventDefault();try{await zeigeDatei(b0.datei)}catch(x){setStatus('⚠︎ '+x.message)}};
     el.querySelectorAll('.fFoto,.fDatei').forEach(i=>i.onchange=()=>{datei=i.files[0];el.querySelector('.fNm').textContent=datei?datei.name+' (wird beim Speichern hochgeladen)':''});
     el.querySelector('.fSave').onclick=async()=>{const b=leseFelder(el);if(!b)return;
       try{const bid=id||'b'+stamp();
