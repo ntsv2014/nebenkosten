@@ -198,6 +198,7 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 .pill.p-offen{background:#fee2e2;color:#991b1b}.pill.p-ok{background:#dcfce7;color:#166534}
 .wx{display:inline-flex;vertical-align:-2px;margin-left:6px}tr.altZ td{color:var(--mute)}
 .item.termin{background:#fef3c7;color:#78350f;font-weight:600;margin:12px 0}
+details.vmBlock>summary{cursor:pointer;padding:2px 0}details.vmBlock[open]>summary{margin-bottom:10px}
 .abschl{margin:10px 0 2px}.ab4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ab4 .btn{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px;font-size:13px}.ab4 .btn svg{margin:0}.abInfo{margin:6px 0 0}
 table.kvT th{font-size:12.5px;color:var(--mute);font-weight:600}table.kvT td{font-size:13.5px}table.kvT td.n,table.kvT th.n{padding-right:8px;white-space:nowrap}table.kvT td:first-child{overflow-wrap:anywhere}table.vsT td{vertical-align:top;font-size:13px;padding:7px 2px}.vsN{display:flex;gap:8px;font-size:12.5px;white-space:nowrap}.vsN span{color:var(--mute);width:64px;flex:0 0 64px;overflow:hidden;text-overflow:ellipsis}span.ok{color:var(--ok)}span.err{color:var(--err)}
 .frM{margin-bottom:10px}.frM .abrZ{margin-top:6px}
@@ -376,21 +377,26 @@ async function qrInto(el,text){
     const s=el.querySelector('svg');if(s){s.style.width='100%';s.style.maxWidth='260px';s.style.height='auto';s.style.background='#fff'}
   }catch{el.textContent='QR-Code konnte nicht erzeugt werden.'}
 }
-function renderSetup(err){
+function renderSetup(err,mieterFehler=false){
   $('#tabs').innerHTML='';
+  if(mieterFehler){$('#main').innerHTML=`<div class="card"><h3>Die Einladung funktioniert nicht</h3>
+    <p>Der Zugang in Ihrem Einladungslink ist nicht mehr gültig. Bitte den Vermieter um einen neuen Einladungslink und diesen dann einfach antippen.</p>
+    <input id="sInv" name="nk-invite" placeholder="Neuen Einladungslink hier einfügen" autocapitalize="off" autocomplete="off">
+    <button class="btn" id="sInvOk">Weiter</button><p class="hint">${esc(err||'')}</p></div>`;
+    $('#sInvOk').onclick=()=>{const c=parseInvite($('#sInv').value);if(!c)return renderSetup('Der Link ist nicht vollständig.',true);cfg=c;saveCfg();boot()};return}
   $('#main').innerHTML=`<div class="card"><h3>Mieterinnen und Mieter</h3>
     <p class="hint" style="margin-top:0">Bitte den Einladungslink öffnen, den Sie vom Vermieter bekommen haben, oder ihn hier einfügen.</p>
     <input id="sInv" name="nk-invite" placeholder="Einladungslink einfügen" autocapitalize="off" autocomplete="off">
     <button class="btn" id="sInvOk">Weiter</button></div>
-    <div class="card"><h3>Vermieter</h3>
+    <details class="card vmBlock"${cfg&&cfg.rolle==='vermieter'?' open':''}><summary><b>Für den Vermieter</b></summary>
     <label>Schlüssel (GitHub-Token mit Zugriff auf nebenkosten-daten)</label>
     <input id="sTok" name="nk-token" type="text" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
     <button class="btn" id="sTokOk">Anmelden</button>
-    <div id="sEk" hidden><p class="hint">Auf diesem Gerät ist die Einkaufsliste eingerichtet.</p><button class="btn sec" id="sEkOk">Schlüssel der Einkaufsliste übernehmen</button></div></div>
-    <div class="card"><h3>Neuer Schlüssel für alle Apps</h3>
+    <div id="sEk" hidden><p class="hint">Auf diesem Gerät ist die Einkaufsliste eingerichtet.</p><button class="btn sec" id="sEkOk">Schlüssel der Einkaufsliste übernehmen</button></div>
+    <h4>Neuer Schlüssel für alle Apps</h4>
     <p class="hint" style="margin-top:0">Wurde der GitHub-Token erneuert („Regenerate token“), hier den neuen einfügen. Er wird auf diesem Gerät gleichzeitig in Einkaufsliste, To-do und Nebenkosten eingetragen.</p>
     <input id="sAll" type="text" placeholder="github_pat_…" autocapitalize="off" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc">
-    <button class="btn" id="sAllOk">Überall eintragen</button><div id="sAllMsg" class="hint"></div></div>
+    <button class="btn" id="sAllOk">Überall eintragen</button><div id="sAllMsg" class="hint"></div></div></details>
     <div class="err">${esc(err||'')}</div>`;
   $('#sInvOk').onclick=()=>{const c=parseInvite($('#sInv').value);if(!c)return renderSetup('Der Link ist nicht vollständig.');cfg=c;saveCfg();boot()};
   $('#sAllOk').onclick=async()=>{
@@ -627,7 +633,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v87';
+const APPV='nebenkosten-v88';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -1061,7 +1067,16 @@ function bindMieter(el,w){
     const vortag=NK.ds(NK.dn(von)-1);
     try{await saveD('stamm',d=>{d.mietverhaeltnisse.filter(m=>m.wohnung===wid&&!m.bis&&m.von<von).forEach(m=>m.bis=vortag);d.mietverhaeltnisse.push({id:'m'+stamp(),wohnung:wid,name,von,bis:null,personen:p,vorauszahlung:[{ab:von,betrag:bt}]})},'Mieterwechsel '+wid);renderV();setStatus('Mieterwechsel gespeichert – jetzt unter ⓘ den App-Zugang einrichten.')}catch(e){setStatus('⚠︎ '+e.message)}};
   if(el.querySelector('.iInfo'))el.querySelector('.iInfo').onclick=async()=>{try{await writeInfo(w);setStatus('Postfach aktualisiert')}catch(e){setStatus('⚠︎ '+e.message)}};
-  if(el.querySelector('.iGo'))el.querySelector('.iGo').onclick=async()=>{const t=el.querySelector('.iTok').value.trim();if(!t)return alert('Bitte Token einfügen');
+  if(el.querySelector('.iGo'))el.querySelector('.iGo').onclick=async()=>{const t=el.querySelector('.iTok').value.trim().replace(/\s+/g,'');if(!t)return alert('Bitte Token einfügen');
+    setStatus('Prüfe den Schlüssel bei GitHub …');
+    const h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};
+    const r1=await fetch(`https://api.github.com/repos/${OWNER}/${w.postfach}/contents/info.json`,{headers:h,cache:'no-store'}).then(r=>r.status).catch(()=>0);
+    if(r1===401)return setStatus('⚠︎ GitHub erkennt diesen Token nicht (abgelaufen, gelöscht oder unvollständig kopiert). Keine Einladung erzeugt.'),alert('GitHub erkennt diesen Token nicht – bitte neu anlegen bzw. vollständig kopieren.');
+    if(r1===404||r1===403)return setStatus('⚠︎ Der Token hat keinen Zugriff auf '+w.postfach+'.'),alert('Der Token darf nicht auf '+w.postfach+' zugreifen. Beim Anlegen „Only select repositories“ → '+w.postfach+' und „Contents: Read and write“ wählen.');
+    if(r1!==200)return setStatus('⚠︎ Prüfung fehlgeschlagen ('+r1+'). Erst „Postfach aktualisieren“ antippen.');
+    const r2=await fetch(`https://api.github.com/repos/${OWNER}/${DATEN}`,{headers:h}).then(r=>r.status).catch(()=>0);
+    if(r2===200&&!confirm('Achtung: Dieser Token darf auch auf deine eigenen Daten zugreifen. Für Mieter bitte einen eigenen Token nur für '+w.postfach+' anlegen. Trotzdem fortfahren?'))return setStatus('');
+    setStatus('Schlüssel geprüft ✓');
     const mv=pfMieter(wid);const link=mkInvite({t,p:w.postfach,n:mv?mv.name:'',w:wid});const out=el.querySelector('.iOut');
     out.innerHTML=`<div class="qr"></div><p class="hint">Den Link per WhatsApp oder E-Mail schicken – die Mieterin/der Mieter tippt ihn an und ist drin. Der Link enthält den persönlichen Zugang – nur an diese Person geben.</p><input readonly value="${esc(link)}"><div class="knoepfe"><button class="btn sm cp2">📤 Per WhatsApp / E-Mail senden</button><button class="btn sm sec cp">Link kopieren</button></div>`;
     out.querySelector('.cp2').onclick=async()=>{const txt=`Hallo${mv?' '+mv.name.split(' ')[0]:''}, hier ist der Zugang zur Nebenkosten-App für die Goethestraße 6. Einfach den Link antippen – dann können Sie Zählerstände fotografieren, mir schreiben und Ihre Abrechnung abrufen. Bitte den Link nicht weitergeben.\n\n${link}`;
@@ -1475,6 +1490,7 @@ async function boot(){
     if(cfg.rolle==='mieter') await startMieter(); else await startVermieter();
   }catch(e){
     const m=String(e.message||e);
+    if(cfg.rolle==='mieter'&&/: (401|403|404)/.test(m))return renderSetup('Technisch: '+m,true);
     renderSetup((/: 401/.test(m)?'Der Schlüssel wird von GitHub nicht erkannt (ungültig, abgelaufen oder unvollständig eingefügt).':/: 403/.test(m)?'Der Schlüssel ist gültig, darf aber nicht auf die Daten zugreifen (Repos oder „Contents“-Recht fehlen).':'')+' Technisch: '+m);
   }
 }
