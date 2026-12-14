@@ -360,7 +360,7 @@ async function saveD(k,mutate,msg){
   }
   throw new Error('Speichern nach mehreren Versuchen nicht möglich');
 }
-const zaehlerName=nr=>{const z=D.stamm.data.zaehler.find(z=>z.nr===nr);return z?z.name:nr};
+const zaehlerName=nr=>{const z=D.stamm.data.zaehler.find(z=>z.nr===nr);return z?zN(z):nr};
 
 /* =====================================================================
    Einrichtung und Einladung
@@ -436,6 +436,9 @@ const ICON_BILD='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 const BOLT='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" fill="#dc2626"/></svg>';
 const MARK={leer:'',wdh:`<span class="mk" title="bitte noch einmal fotografieren">${BOLT}</span>`,erfasst:'<span class="mk mk-erf" title="erfasst – wird geprüft">✓</span>',ok:'<span class="mk mk-ok" title="geprüft und übernommen">✓</span>'};
 const ohneEG=t=>String(t).replace(/\s*\bEG\d\b/g,'').trim();
+/* Zählernamen mit Vornamen statt EG1/EG2 (Vermieter); Mieter sehen den Namen ohne Wohnungskürzel */
+const zN=z=>{const n=String(z&&z.name||z||'');if(!D.stamm||cfg.rolle==='mieter')return ohneEG(n);
+  return n.replace(/\bEG\d\b/g,w=>{const m=pfMieter(w);return m?(m.spitzname||m.name.split(' ')[0]):w})};
 const kurz=wid=>{const m=pfMieter(wid)||{};return m.spitzname||(m.name?vorname(m):wid)};
 const erfassungHTML=()=>`<div class="erf">
   <label class="btn gross">${ICON_CAM}<span>Zählerstand fotografieren</span><input type="file" accept="image/*" capture="environment" class="eCam" hidden></label>
@@ -577,7 +580,7 @@ async function renderMieter(){
     const zs=M.info.zaehler||[];
     m.innerHTML=sp({id:'iw',titel:esc(M.info.name||cfg.name||'Ihre Wohnung'),unter:esc(M.info.haus||'Goethestraße 6'),
         body:`<table class="kv"><tr><td>Haus</td><td>${esc(M.info.haus||'Goethestraße 6, 34626 Neukirchen')}</td></tr><tr><td>Vermieter</td><td>${esc(M.info.vermieter||'')}</td></tr>
-        <tr><td>Zähler</td><td>${zs.map(z=>esc(z.name)).join('<br>')||'–'}</td></tr></table>`})+
+        <tr><td>Zähler</td><td>${zs.map(z=>esc(zN(z))).join('<br>')||'–'}</td></tr></table>`})+
       sp({id:'ihilfe',titel:'So funktioniert die App',unter:'Zählerstände, Nachrichten, Abrechnung',
         body:`<p class="leer"><b>Zählerstand:</b> Zum Jahresende (und bei Ein- oder Auszug) jeden Zähler fotografieren. Den Stand liest die App selbst aus.</p>
         <p><b>Zählerkarten:</b> Nach einem Foto werden alle Kartenköpfe blasser; die Zähler, deren Foto angekommen ist, sind wieder kräftig grün. ${BOLT} heißt: bitte noch einmal fotografieren. Ein Tipp auf eine Karte zeigt die Stände aus Ihrer Mietzeit.</p>
@@ -633,7 +636,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v88';
+const APPV='nebenkosten-v89';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -697,7 +700,7 @@ function unbekanntDialog(id){
   const zs=D.stamm.data.zaehler.filter(aktivZ),ein=z=>esc(z.einheit||'');
   const m=modal('Unbekannter Zähler',`<div class="uzF" data-foto="${esc(a.foto)}"></div>
     <p>${esc(a.von||'')} hat am ${fd(a.datum)} einen Zähler fotografiert, der nicht gespeichert ist${a.gelesen?`: Nr. <b>${esc(a.gelesen)}</b>`:''}${a.wert!=null?`, Stand <b>${String(a.wert).replace('.',',')}</b>`:''}.</p>
-    <label>Welcher Zähler wurde ersetzt?</label><select class="uzZ"><option value="">bitte wählen …</option>${zs.map(z=>`<option value="${z.nr}">${esc(z.name)} (Nr. ${esc(z.nr)})</option>`).join('')}</select>
+    <label>Welcher Zähler wurde ersetzt?</label><select class="uzZ"><option value="">bitte wählen …</option>${zs.map(z=>`<option value="${z.nr}">${esc(zN(z))} (Nr. ${esc(z.nr)})</option>`).join('')}</select>
     <div class="knoepfe"><button class="btn uzT">Weiter zum Zählertausch</button></div>
     <details class="uzMehr"><summary class="hint">Kein Tausch?</summary>
       <div class="knoepfe"><button class="btn sm sec uzOk">Nummer nur falsch gelesen – Stand dem gewählten Zähler zuordnen</button><button class="btn sm sec uzX">Foto verwerfen</button></div></details>`);
@@ -779,7 +782,7 @@ function zaehlerStandKarte(j){
 }
 function hauptzaehlerDialog(){
   const z=D.stamm.data.zaehler.find(z=>z.art==='hauptwasser'&&aktivZ(z));if(!z)return;
-  const m=modal(esc(z.name),zaehlerBody(z)+`<div class="zrF">${zaehlerForm(z)}</div>`);bindZaehler(m.querySelector('.sheet'),z,()=>{m.zu();hauptzaehlerDialog()});
+  const m=modal(esc(zN(z)),zaehlerBody(z)+`<div class="zrF">${zaehlerForm(z)}</div>`);bindZaehler(m.querySelector('.sheet'),z,()=>{m.zu();hauptzaehlerDialog()});
 }
 function modal(titel,inhalt,beimSchliessen){
   const m=document.createElement('div');m.className='modal';
@@ -1009,7 +1012,7 @@ async function quittiere(id,ok){
   const a=D.abl.data.liste.find(x=>x.id===id);if(!a||!a.postfach)return;
   const z=D.stamm.data.zaehler.find(z=>z.nr===a.zaehler)||{};
   const stand=a.ht!=null||a.nt!=null?`HT ${num(a.ht??0,0)} / NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,3)} ${z.einheit||''}`;
-  const q=ok?{status:'akzeptiert',text:`${z.name||a.zaehler}: ${stand}`}:{status:'verworfen',text:WIEDERHOLEN[z.art]||WIEDERHOLEN.sonst};
+  const q=ok?{status:'akzeptiert',text:`${ohneEG(z.name||a.zaehler)}: ${stand}`}:{status:'verworfen',text:WIEDERHOLEN[z.art]||WIEDERHOLEN.sonst};
   q.zeit=new Date().toISOString();
   for(const b of [a.id,a.foto2&&a.foto2.split('/').pop().replace(/\.jpg$/,'')].filter(Boolean)){
     try{await ueberschreibe(a.postfach,`quittungen/${b}.json`,enc(JSON.stringify({...q,zaehler:a.zaehler})),'Quittung '+b)}catch(e){setStatus('⚠︎ Rückmeldung an Mieter: '+e.message)}}
@@ -1458,7 +1461,7 @@ async function staendeFuerZaehler(nr){for(const w of D.stamm.data.wohnungen)if(z
 async function writeInfo(w){
   const st=D.stamm.data,mv=pfMieter(w.id);
   const info={wohnung:w.id,mv:mv?mv.id:null,wohnungName:wName(w),name:mv?mv.name:'',haus:st.haus.name+', '+st.haus.ort,vermieter:st.haus.vermieter,
-    zaehler:zaehlerFuer(w.id).map(z=>({nr:z.nr,name:z.name,art:z.art,einheit:z.einheit,hinweis:z.art==='waerme'?'vorher Taste drücken':''})),
+    zaehler:zaehlerFuer(w.id).map(z=>({nr:z.nr,name:ohneEG(z.name),art:z.art,einheit:z.einheit,hinweis:z.art==='waerme'?'vorher Taste drücken':''})),
     termine:zaehlerFuer(w.id).filter(z=>z.art==='heizstrom').flatMap(z=>(st.strompreise||[]).filter(p=>p.ab>today()).map(p=>({datum:NK.ds(NK.dn(p.ab)-1),zaehler:[z.nr],text:`Bitte den Heizstrom am ${NK.fmtD(NK.ds(NK.dn(p.ab)-1))} ablesen – ab ${NK.fmtD(p.ab)} gilt ein neuer Strompreis.`}))),
     aktualisiert:new Date().toISOString()};
   const ex=await fetch(capi(w.postfach,'info.json'),{headers:hdr()});const sha=ex.ok?(await ex.json()).sha:null;
