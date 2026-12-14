@@ -436,6 +436,7 @@ const erfassungHTML=()=>`<div class="erf">
   <label class="galerie">${ICON_CLIP} Datei wählen<input type="file" accept="image/*" multiple class="eGal" hidden></label>
   <div class="eStatus"></div>
   <p class="hint">Beim <b>Wärmemengenzähler</b> ggf. den Knopf drücken, bis der Stand in <b>MWh ohne Datum</b> erscheint. <b>Zählernummer und Stand</b> müssen gut lesbar sein – welcher Zähler es ist, wird automatisch erkannt.</p>
+  <p class="hint">Gern auch vorher ausprobieren: Jedes Foto wird mit Datum als eigener Stand gespeichert, nichts wird überschrieben.</p>
 </div>`;
 /* Fotos ±7 Tage um heute; neueste Aufnahme je Zähler zählt. Ohne Zählerangabe ordnet die Quittung zu. */
 async function erfassungsStand(repo,zs){
@@ -576,6 +577,7 @@ async function renderMieter(){
         <p><b>Zählerkarten:</b> Nach einem Foto werden alle Kartenköpfe blasser; die Zähler, deren Foto angekommen ist, sind wieder kräftig grün. ${BOLT} heißt: bitte noch einmal fotografieren. Ein Tipp auf eine Karte zeigt die Stände aus Ihrer Mietzeit.</p>
         <p><b>Heizstrom:</b> Den Zähler nicht anleuchten – die Anzeige wechselt von selbst zwischen 1.8.1 (HT) und 1.8.2 (NT). Kurz warten und jeweils fotografieren.</p>
         <p><b>Erfassung wiederholen:</b> Einfach den Zähler erneut fotografieren – es zählt immer die neueste Aufnahme. Blasse Karten sind noch nicht erfasst.</p>
+        <p><b>Ausprobieren:</b> Sie können die App jederzeit testen. Jedes Foto wird mit seinem Datum als eigener Zählerstand gespeichert; nichts wird überschrieben. Ein Foto zwischendurch schadet also nie – es hilft sogar, den Verbrauch genauer zu verteilen.</p>
         <p><b>Nachrichten:</b> Für Fragen an den Vermieter. Neue Antworten zeigt ein roter Punkt.</p>
         <p class="leer"><b>Abrechnung:</b> Hier liegt Ihre jährliche Nebenkostenabrechnung zum Ansehen, Drucken oder Speichern als PDF.</p>`})+
       installKarte()+
@@ -625,7 +627,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v84';
+const APPV='nebenkosten-v87';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
