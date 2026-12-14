@@ -41,6 +41,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 img.foto{max-width:100%;border-radius:8px;margin-top:6px;cursor:zoom-in}
 .msg{padding:8px 10px;border-radius:10px;margin:6px 0;max-width:88%}
 .msg.ich{background:#dcfce7;color:#14532d;margin-left:auto}.msg.du{background:var(--btn2)}
+@media (prefers-color-scheme:dark){.msg.ich{background:#1f3b2b;color:#d1fae5}.msg.ich small{color:#a7c4b4;opacity:1}}
 .msg small{display:block;opacity:.7;font-size:11px}
 .sum{font-weight:700}.big{font-size:20px;font-weight:700}
 details summary{cursor:pointer;color:var(--acc);font-size:14px;margin-top:6px}
@@ -636,7 +637,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v89';
+const APPV='nebenkosten-v90';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
