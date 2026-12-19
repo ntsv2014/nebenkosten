@@ -22,6 +22,10 @@ main{padding:12px;max-width:760px;margin:0 auto}
 body.drei main,body.drei #vnav{max-width:1500px}
 .dreiSp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 90px;column-gap:6px;align-items:start}
 .dreiSp .spalte{min-width:0}
+body.vier main,body.vierK #vnav{max-width:none}
+.dreiSp.vierSp{grid-template-columns:repeat(4,minmax(0,1fr))}
+#hInfo{right:52px;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:19px;font-weight:700}#hInfo.on{background:#fff;color:var(--hdr)}
+body.vierK header h1{padding-right:96px}
 nav#tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav#tabs button{flex:1;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute)}
 nav#tabs button b{display:block;font-size:20px;font-weight:400}
@@ -627,8 +631,8 @@ const ICON_KAL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 function knopfzeile(items,aktiv,onClick){
   let nav=$('#vnav');if(!nav){nav=document.createElement('nav');nav.id='vnav';$('header').after(nav)}
   const n=items.filter(x=>!x.rund).length,r=items.length-n;
-  nav.style.gridTemplateColumns=`repeat(${n},1fr) repeat(${r},42px)`;
-  nav.innerHTML=items.map(x=>`<button class="chip${x.rund?' rund':''}${x.info?' info':''}${aktiv===x.t?' on':''}" data-t="${x.t}" title="${esc(x.title||'')}">${x.label}${x.bdg?`<span class="bdg">${x.bdg}</span>`:''}</button>`).join('');
+  nav.style.gridTemplateColumns=`repeat(${n},minmax(0,1fr))${r?` repeat(${r},42px)`:''}`;
+  nav.innerHTML=items.map(x=>`<button class="chip${x.rund?' rund':''}${x.info?' info':''}${(Array.isArray(aktiv)?aktiv.includes(x.t):aktiv===x.t)?' on':''}" data-t="${x.t}" title="${esc(x.title||'')}">${x.label}${x.bdg?`<span class="bdg">${x.bdg}</span>`:''}</button>`).join('');
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{onClick(b.dataset.t);scrollTo(0,0)});
   document.documentElement.style.setProperty('--hh',$('header').offsetHeight+'px');
 }
@@ -641,7 +645,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v95';
+const APPV='nebenkosten-v97';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -674,19 +678,28 @@ const vorschlaegeW=wid=>zaehlerFuer(wid).flatMap(z=>vorschlaegeZ(z.nr));
 function navV(){
   const st=D.stamm.data,bv=D.bel.data.liste.filter(b=>b.status==='vorschlag').length;
   const n=w=>vorschlaegeW(w.id).length+ungelesen(w);
-  knopfzeile([{t:'akt',label:'Aktuell',bdg:bv+unzugeordnet().length},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
-    {t:'kal',label:ICON_KAL,rund:1,title:'Abrechnungen'},{t:'haus',label:'i',rund:1,info:1,title:'Haus und App'}],V.tab,t=>{if(t===V.tab&&st.wohnungen.some(w=>w.id===t))V.mSicht=!V.mSicht;else V.mSicht=false;V.tab=t;renderV()});
+  const mo=modus(),vier=sehrBreit.matches;
+  const kn=[{t:'akt',label:'Aktuell',bdg:bv+unzugeordnet().length},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
+    vier?{t:'kal',label:'Abrechnungen',title:'Abrechnungen'}:{t:'kal',label:ICON_KAL,rund:1,title:'Abrechnungen'}];
+  if(!vier)kn.push({t:'haus',label:'i',rund:1,info:1,title:'Haus und App'});
+  let hi=$('#hInfo');if(vier&&!hi){$('#hRef').insertAdjacentHTML('beforebegin','<button class="hico" id="hInfo" title="Haus und App" aria-label="Haus und App">i</button>');hi=$('#hInfo')}
+  if(hi){hi.hidden=!vier;hi.classList.toggle('on',V.tab==='haus');hi.onclick=()=>{V.mSicht=false;V.tab='haus';renderV();scrollTo(0,0)}}
+  document.body.classList.toggle('vierK',vier);
+  const aktiv=mo==='vier'?['akt',...st.wohnungen.map(w=>w.id),'kal']:mo==='drei'?['akt',...st.wohnungen.map(w=>w.id)]:V.tab;
+  knopfzeile(kn,aktiv,t=>{if(t===V.tab&&st.wohnungen.some(w=>w.id===t))V.mSicht=!V.mSicht;else V.mSicht=false;V.tab=t;renderV()});
 }
 let ZIEL=null;const Z=()=>ZIEL||$('#main');
-const breit=matchMedia('(min-width:1100px)');
-breit.addEventListener('change',()=>{if(typeof V!=='undefined'&&V.tab&&D.stamm)renderV()});
+const breit=matchMedia('(min-width:1100px)'),sehrBreit=matchMedia('(min-width:1600px)');
+[breit,sehrBreit].forEach(q=>q.addEventListener('change',()=>{if(typeof V!=='undefined'&&V.tab&&D.stamm)renderV()}));
+function modus(){const t=V.tab,ws=D.stamm.data.wohnungen,sp=t==='akt'||ws.some(w=>w.id===t);if(V.mSicht)return 'eins';
+  if(sehrBreit.matches&&(sp||t==='kal'))return 'vier';if(breit.matches&&sp)return 'drei';return 'eins'}
 function renderV(){
   navV();
-  const t=V.tab,ws=D.stamm.data.wohnungen;
-  const drei=breit.matches&&!V.mSicht&&(t==='akt'||ws.some(w=>w.id===t));
-  document.body.classList.toggle('drei',drei);
-  if(drei){$('#main').innerHTML=`<div class="dreiSp"><div class="spalte" data-col="akt"></div>${ws.map(w=>`<div class="spalte" data-col="${w.id}"></div>`).join('')}</div>`;
-    try{ZIEL=$('#main [data-col="akt"]');vAktuell();for(const w of ws){ZIEL=$(`#main [data-col="${w.id}"]`);vWohnung(w.id)}}finally{ZIEL=null}
+  const t=V.tab,ws=D.stamm.data.wohnungen,mo=modus(),drei=mo!=='eins';
+  document.body.classList.toggle('drei',drei);document.body.classList.toggle('vier',mo==='vier');
+  if(drei){$('#main').innerHTML=`<div class="dreiSp${mo==='vier'?' vierSp':''}"><div class="spalte" data-col="akt"></div>${ws.map(w=>`<div class="spalte" data-col="${w.id}"></div>`).join('')}${mo==='vier'?'<div class="spalte" data-col="kal"></div>':''}</div>`;
+    try{ZIEL=$('#main [data-col="akt"]');vAktuell();for(const w of ws){ZIEL=$(`#main [data-col="${w.id}"]`);vWohnung(w.id)}
+      if(mo==='vier'){ZIEL=$('#main [data-col="kal"]');vKalender()}}finally{ZIEL=null}
     $$('#main .spalte').forEach(c=>c.classList.toggle('aktiv',c.dataset.col===t));return}
   if(t==='akt')vAktuell();else if(t==='kal')vKalender();else if(t==='haus')vHaus();else if(V.mSicht)vMieterSicht(t);else vWohnung(t);
 }
@@ -737,7 +750,7 @@ function vAktuell(){
     (unzugeordnet().length?sp({id:'unzug',titel:'Unbekannte Zähler',unter:'Foto mit unbekannter Zählernummer',neu:unzugeordnet().length,
       body:unzugeordnet().map(a=>`<div class="item"><b>${esc(a.von||'')}</b> · ${fd(a.datum)}${a.gelesen?` · Nr. ${esc(a.gelesen)}`:''}<div class="knoepfe"><button class="btn sm uzGo" data-id="${esc(a.id)}">Zuordnen …</button></div></div>`).join('')}):'')+
     zaehlerStandKarte(String(jh))+
-    jahre.map(j=>belegJahrKarte(j,{mitGesamt:+j===abrJahr()})).join('');
+    jahre.map(j=>belegJahrKarte(j)).join('');
   bindSp(Z());bindBelegVorschlaege();bindBelegKacheln(Z());
   Z().querySelectorAll('.uzGo').forEach(b=>b.onclick=()=>unbekanntDialog(b.dataset.id));
   const uz=unzugeordnet().find(a=>!V.uzGezeigt.has(a.id));if(uz){V.uzGezeigt.add(uz.id);unbekanntDialog(uz.id)}
@@ -1185,6 +1198,7 @@ function fruehereKarte(){
 }
 /* ---------- Abrechnung als Kalender: je Jahr eine Karte, Details nach Antippen ---------- */
 async function vKalender(){
+  const ziel=Z();
   const jh=+today().slice(0,4),mon=+today().slice(5,7),ab=D.stamm.data.belege_ab_jahr||2025;
   const jahre=[];for(let j=jh+(mon===12?1:0);j>=ab;j--)jahre.push(String(j));
   if(!V.abrList){try{V.abrList=(await listDir(DATEN,'abrechnungen')).map(x=>x.name)}catch{V.abrList=[]}}
@@ -1196,12 +1210,12 @@ async function vKalender(){
       body:`<div class="kalBel"></div><div class="aOut"></div>`,
       zahnrad:`<h4>Anderen Zeitraum berechnen</h4><div class="row"><div><label>von</label><input type="date" class="aV" value="${j}-01-01"></div><div><label>bis</label><input type="date" class="aB" value="${j}-12-31"></div></div><button class="btn sm sec aGo2">Berechnen</button>`})};
   if(!V.offen.has('kvInit')){V.offen.add('kvInit');V.offen.add('kVergleich')}
-  $('#main').innerHTML=kostenDiagramm()+jahre.map(karte).join('')+fruehereKarte();
+  ziel.innerHTML=kostenDiagramm()+jahre.map(karte).join('')+fruehereKarte();
   const oeffne={};for(const j of jahre)oeffne['kal'+j]=s=>{const b=s.querySelector('.kalBel');if(b.innerHTML)return;
     b.innerHTML=belegJahrKarte(j,{id:'kb'+j,titel:'Belege',kurz:true});b.firstElementChild.classList.add('innen');bindSp(b);bindBelegKacheln(b);
     rechne(`${j}-01-01`,`${j}-12-31`,s.querySelector('.aOut'))};
-  bindSp($('#main'),oeffne);bindAbr($('#main'));
-  $$('.aGo2').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');const o=s.querySelector('.aOut');o.innerHTML='';rechne(s.querySelector('.aV').value,s.querySelector('.aB').value,o)});
+  bindSp(ziel,oeffne);bindAbr(ziel);
+  ziel.querySelectorAll('.aGo2').forEach(b=>b.onclick=()=>{const s=b.closest('.sp');const o=s.querySelector('.aOut');o.innerHTML='';rechne(s.querySelector('.aV').value,s.querySelector('.aB').value,o)});
 }
 /* ---------- Kostenvergleich der Jahre als gestapelte Säulen ---------- */
 const KGRUPPEN=[['heizung','Heizstrom','#14532d'],['wasser','Wasser','#2f7fbf'],['grundsteuer','Grundsteuer','#8a9a5b'],['muell','Müll','#6b7280'],['versicherung','Versicherungen','#c58a2b'],['ista','ista','#9b6bb0'],['sonst','Sonstiges','#b0b7bf']];
