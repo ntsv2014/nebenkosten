@@ -200,6 +200,7 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 .wx{display:inline-flex;vertical-align:-2px;margin-left:6px}tr.altZ td{color:var(--mute)}
 .item.termin{background:#fef3c7;color:#78350f;font-weight:600;margin:12px 0}
 details.vmBlock>summary{cursor:pointer;padding:2px 0}details.vmBlock[open]>summary{margin-bottom:10px}
+.sp-body>.tiles+.sp.innen{margin-top:14px}
 .abschl{margin:10px 0 2px}.ab4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ab4 .btn{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px;font-size:13px}.ab4 .btn svg{margin:0}.abInfo{margin:6px 0 0}
 table.kvT th{font-size:12.5px;color:var(--mute);font-weight:600}table.kvT td{font-size:13.5px}table.kvT td.n,table.kvT th.n{padding-right:8px;white-space:nowrap}table.kvT td:first-child{overflow-wrap:anywhere}table.vsT td{vertical-align:top;font-size:13px;padding:7px 2px}.vsN{display:flex;gap:8px;font-size:12.5px;white-space:nowrap}.vsN span{color:var(--mute);width:64px;flex:0 0 64px;overflow:hidden;text-overflow:ellipsis}span.ok{color:var(--ok)}span.err{color:var(--err)}
 .frM{margin-bottom:10px}.frM .abrZ{margin-top:6px}
@@ -637,7 +638,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v90';
+const APPV='nebenkosten-v93';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -718,13 +719,13 @@ function vAktuell(){
   const heute=today(),jh=+heute.slice(0,4),mon=+heute.slice(5,7);
   if(!V.offenInit){V.offenInit=1;V.offen.add('bel'+jh);V.offen.add('zst'+jh)}
   const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag');
-  const jahre=[String(jh)];if(mon===12)jahre.push(String(jh+1));
+  const jahre=[String(jh)];if(mon===12)jahre.push(String(jh+1));if(mon<=3){jahre.unshift(String(jh-1));if(!V.offenInit2){V.offenInit2=1;V.offen.add('bel'+(jh-1))}}
   $('#main').innerHTML=
     (bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'automatisch ausgelesen – bitte prüfen',neu:bv.length,body:bv.map(belegVorschlagHTML).join('')}):'')+
     (unzugeordnet().length?sp({id:'unzug',titel:'Unbekannte Zähler',unter:'Foto mit unbekannter Zählernummer',neu:unzugeordnet().length,
       body:unzugeordnet().map(a=>`<div class="item"><b>${esc(a.von||'')}</b> · ${fd(a.datum)}${a.gelesen?` · Nr. ${esc(a.gelesen)}`:''}<div class="knoepfe"><button class="btn sm uzGo" data-id="${esc(a.id)}">Zuordnen …</button></div></div>`).join('')}):'')+
     zaehlerStandKarte(String(jh))+
-    jahre.map(j=>belegJahrKarte(j)).join('');
+    jahre.map(j=>belegJahrKarte(j,{mitGesamt:+j===abrJahr()})).join('');
   bindSp($('#main'));bindBelegVorschlaege();bindBelegKacheln();
   $$('.uzGo').forEach(b=>b.onclick=()=>unbekanntDialog(b.dataset.id));
   const uz=unzugeordnet().find(a=>!V.uzGezeigt.has(a.id));if(uz){V.uzGezeigt.add(uz.id);unbekanntDialog(uz.id)}
@@ -794,14 +795,30 @@ function modal(titel,inhalt,beimSchliessen){
   return m;
 }
 /* Belege eines Jahres als Karte mit Kategorie-Kacheln */
-function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j,kurz=false}={}){
+/* Abrechnungsjahr für die Startansicht: laufendes Jahr, bis Ende März noch das Vorjahr */
+const abrJahr=()=>{const h=today();return +h.slice(5,7)<=3?+h.slice(0,4)-1:+h.slice(0,4)};
+function abrJahrErgebnis(j){const von=`${j}-01-01`,bis=`${j}-12-31`;
+  try{return NK.abrechnen(D.stamm.data,D.abl.data,D.bel.data,von,bis,{hochrechnen:bis>=today()})}catch(e){return null}}
+const umlagefaehig=r=>r.kostenarten.filter(k=>(D.stamm.data.kostenarten.find(x=>x.id===k.id)||{}).schluessel!=='keine');
+function gesamtKostenKarte(j,r){if(!r)return'';const ka=umlagefaehig(r),sum=r2(ka.reduce((a,k)=>a+k.betrag,0)),prog=`${j}-12-31`>=today();
+  return sp({id:'agk'+j,titel:'Gesamtkosten '+j,unter:`${eur(sum)}${prog?' · Prognose':''}`,cls:'innen',auf:true,body:`<table>
+    ${ka.map(k=>`<tr><td>${esc(kName(k.id,k.name))}</td><td class="n">${eur(k.betrag)}</td></tr>`).join('')}
+    <tr class="sum"><td>Summe</td><td class="n">${eur(sum)}</td></tr></table>${prog?'<p class="hint leer">Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>':''}`})}
+function einzelKarte(j,r,mv){if(!r||!mv)return'';const n=r.nutzer.find(x=>x.mv&&x.mv.id===mv.id);if(!n||n.leer)return'';const prog=`${j}-12-31`>=today();
+  return sp({id:'aez'+j+mv.id,titel:'Abrechnung '+j+(prog?' (Zwischenstand)':''),auf:true,
+    unter:`${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}${n.von!==r.von||n.bis!==r.bis?` · ${fd(n.von)}–${fd(n.bis)}`:''}`,
+    body:`<table>${n.posten.filter(p=>p.betrag).map(p=>`<tr><td>${esc(kName(p.kostenart,p.name))}</td><td class="n">${eur(p.betrag)}</td></tr>`).join('')}
+      <tr class="sum"><td>Kosten</td><td class="n">${eur(n.summe)}</td></tr><tr><td>Vorauszahlungen</td><td class="n">− ${eur(n.vorauszahlung)}</td></tr>
+      <tr class="sum"><td>${n.saldo>0?'Nachzahlung':'Guthaben'}</td><td class="n big" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${eur(Math.abs(n.saldo))}</td></tr></table>
+      ${prog?'<p class="hint leer">Zwischenstand: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt. Die Abrechnung selbst entsteht im Abrechnungs-Tab.</p>':''}`})}
+function belegJahrKarte(j,{id='bel'+j,titel='Belege '+j,kurz=false,mitGesamt=false}={}){
   const jh=+today().slice(0,4);
   const ks=KAT.map(k=>({k,...katStatus(k,j)}));
   const pflicht=ks.filter(x=>!x.k.optional),fertig=pflicht.filter(x=>['ok','zaehler'].includes(x.st)).length;
   return sp({id,titel,unter:`${kurz?'':`01.01.–31.12.${j} · `}${+j>jh?'beginnt':+j<jh?'abgeschlossen':'laufend'} · ${fertig} von ${pflicht.length} vollständig`,
     body:`<div class="tiles k4">${ks.map(x=>`<button class="tile st-${x.st}" data-j="${j}" data-k="${x.k.id}"><span class="e">${x.k.e}</span>${esc(x.k.name)}
         <span class="bt">${x.bs.length?eur(x.summe):'&nbsp;'}</span><span class="sx">${x.k.optional?(x.bs.length?x.bs.length+(x.bs.length>1?' Belege':' Beleg'):'leer'):STTXT[x.st].filter(Boolean).join(' ')}</span></button>`).join('')}
-      <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage<span class="sx">hochladen</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>`});
+      <label class="tile st-neu" title="Unterlage hochladen – wird automatisch zugeordnet"><span class="e">📎</span>Unterlage<span class="sx">hochladen</span><input type="file" accept="application/pdf,image/*" class="bFile" hidden></label></div>${mitGesamt?gesamtKostenKarte(j,abrJahrErgebnis(j)):''}`});
 }
 function bindBelegKacheln(root=document){
   root.querySelectorAll('.tile[data-k]').forEach(t=>t.onclick=()=>katDialog(KAT.find(k=>k.id===t.dataset.k),t.dataset.j));
@@ -837,7 +854,9 @@ function vWohnung(wid){
   const mvs=st.mietverhaeltnisse.filter(m=>m.wohnung===wid).sort((a,b)=>b.von.localeCompare(a.von)),akt=mvs[0],frueher=mvs.slice(1);
   const msgs=V.msgs[w.postfach]||[],neuM=ungelesen(w),letzte=msgs[msgs.length-1];
   const vzL=m=>(m.vorauszahlung||[]).slice().sort((a,b)=>a.ab.localeCompare(b.ab)).map(v=>`${eur(v.betrag)} ab ${fd(v.ab)}`).join(', ');
+  const aj=abrJahr();
   $('#main').innerHTML=
+    (akt?einzelKarte(aj,abrJahrErgebnis(aj),akt):'')+
     sp({id:'mv'+wid,titel:akt?esc(akt.name):'kein Mietverhältnis',neu:neuM,
       unter:neuM&&letzte?`${esc(vorname(letzte))}: ${esc(String(letzte.text||'').slice(0,60))}${String(letzte.text||'').length>60?' …':''}`:'',
       body:akt?`<table class="kv"><tr><td>Wohnung</td><td>${esc(w.name)}, ${num(w.flaeche)} m²</td></tr>
