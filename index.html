@@ -60,7 +60,7 @@ table.dT tr.dOff td{background:var(--hl)}i.dSw{display:inline-block;width:11px;h
 @media (prefers-color-scheme:dark){.dGrpH{background:#1f2a22;color:#86efac}}
 .dStack{display:flex;flex-direction:column;gap:14px}.dStack>.sp{margin:0}
 .dW2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.dW2>div{display:flex;flex-direction:column;gap:14px;min-width:0}.dW2 .sp{margin:0}
-.dTabs .tm{font-weight:400;color:var(--mute)}.dTabs .rb{margin-left:6px}
+.dTabs .tm{font-weight:400;color:var(--mute)}.dPanel.dKomP{border-radius:16px}h4.kH{margin:14px 0 4px;font-size:14px;color:var(--hdr)}h4.kH:first-child{margin-top:0}table.kT td{padding:7px 4px}table.kT .fBtn{color:var(--hdr)}.dTabs .rb{margin-left:6px}
 .dDiag{max-width:480px}table.dT td.nw{white-space:nowrap}.dCards .sp.dZ2{grid-column:span 2}.dCards .sp-body{overflow-x:auto}.dDiag .diag{width:100%}
 .dCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}.dCards>.sp,.dCards .sp{margin:0}
 button.lnk{border:0;background:none;padding:0;font:inherit;color:var(--hdr);cursor:pointer;text-decoration:underline}
@@ -619,11 +619,16 @@ async function renderMieter(){
     m.innerHTML='<p class="hint">Lade …</p>';
     const ich=(M.info.name||cfg.name||'').replace(/\s+/g,'_');
     const ls=(await listDir(cfg.postfach,'abrechnungen').catch(()=>[])).filter(x=>x.type==='file'&&(!ich||x.name.includes(ich))).sort((a,b)=>b.name.localeCompare(a.name));
+    const dk=ich?(await listDir(cfg.postfach,'dokumente').catch(()=>[])).filter(x=>x.type==='file'&&x.name.includes(ich)).sort((a,b)=>b.name.localeCompare(a.name)):[];
     const titel=n=>{const x=n.match(/(\d{4})-(\d\d)-(\d\d)_bis_(\d{4})-(\d\d)-(\d\d)/);if(!x)return n.replace(/\.html$/,'').replace(/_/g,' ');
       return x[2]==='01'&&x[3]==='01'&&x[5]==='12'&&x[6]==='31'&&x[1]===x[4]?'Abrechnung '+x[1]:`Abrechnung ${x[3]}.${x[2]}.${x[1]} – ${x[6]}.${x[5]}.${x[4]}`};
     m.innerHTML=ls.length?ls.map((x,i)=>sp({id:'d'+i,titel:esc(titel(x.name)),unter:'Betriebs- und Heizkostenabrechnung',body:`<p class="leer">Die Abrechnung öffnet sich in einem neuen Fenster und lässt sich dort drucken oder als PDF speichern.</p><div class="knoepfe"><button class="btn sm" data-p="${esc(x.path)}">📄 Abrechnung öffnen</button></div>`})).join('')
       :sp({id:'dleer',titel:'Noch keine Abrechnung',unter:'Sie erscheint hier, sobald sie fertig ist',body:'<p class="leer">Die Nebenkosten werden jeweils für ein Kalenderjahr abgerechnet. Sobald Ihre Abrechnung erstellt ist, finden Sie sie hier und erhalten eine Nachricht.</p>'});
+    if(dk.length){const dt=n=>{const x=n.match(/^(\d{4})(\d\d)(\d\d)/);return x?`${x[3]}.${x[2]}.${x[1]}`:''};
+      m.insertAdjacentHTML('afterbegin',sp({id:'dDok',titel:'Dokumente vom Vermieter',unter:dk.length+(dk.length>1?' Dokumente':' Dokument'),auf:true,
+        body:dk.map(x=>`<div class="item"><b>${esc(dDokName(x.name,ich))}</b> <span class="hint">· ${dt(x.name)}</span><div class="knoepfe"><button class="btn sm sec" data-dok="${esc(x.path)}">Öffnen</button></div></div>`).join('')}))}
     bindSp(m);$$('[data-p]').forEach(b=>b.onclick=()=>openDoc(cfg.postfach,b.dataset.p));
+    $$('[data-dok]').forEach(b=>b.onclick=()=>zeigeDatei(b.dataset.dok,cfg.postfach));
   } else {
     const zs=M.info.zaehler||[];
     m.innerHTML=sp({id:'iw',titel:esc(M.info.name||cfg.name||'Ihre Wohnung'),unter:esc(M.info.haus||'Goethestraße 6'),
@@ -684,7 +689,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v101';
+const APPV='nebenkosten-v102';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -739,6 +744,7 @@ const DI=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke=
 const DSEK=[{s:'abr',t:'Abrechnungen',i:DI('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>')},
   {s:'bel',t:'Belege',i:DI('<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>')},
   {s:'zst',t:'Zählerstände',i:DI('<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M12 5V3"/>')},
+  {s:'kom',t:'Kommunikation',i:DI('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>')},
   {s:'woh',t:'Wohneinheiten',i:DI('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}];
 function dJahre(){const st=D.stamm.data,h=today(),jh=+h.slice(0,4),s=new Set(Object.keys(st.vergleich||{}).map(Number));
   for(let j=st.belege_ab_jahr||2025;j<=jh+(+h.slice(5,7)===12?1:0);j++)s.add(j);
@@ -749,18 +755,18 @@ function vDesk(){
   const st=D.stamm.data,jahre=dJahre();V.mSicht=false;
   if(!V.dS)V.dS='abr';if(!V.dT)V.dT='dash';
   if(V.dS==='mie')V.dS='woh';const ws0=st.wohnungen;if(!V.dW||!ws0.some(w=>w.id===V.dW))V.dW=ws0[0].id;
-  if(V.dS!=='woh'&&V.dT!=='dash'&&V.dT!=='hist'&&!jahre.includes(V.dT))V.dT='dash';
+  if(V.dS!=='woh'&&V.dS!=='kom'&&V.dT!=='dash'&&V.dT!=='hist'&&!jahre.includes(V.dT))V.dT='dash';
   const s=V.dS,t=V.dT;
   const bd={abr:alleAbr().filter(a=>abrStatus(a)==='offen').length,bel:D.bel.data.liste.filter(b=>b.status==='vorschlag').length,
-    zst:unzugeordnet().length+D.abl.data.liste.filter(a=>a.status==='vorschlag').length,woh:st.wohnungen.reduce((x,w)=>x+ungelesen(w),0)};
+    zst:unzugeordnet().length+D.abl.data.liste.filter(a=>a.status==='vorschlag').length,kom:st.wohnungen.reduce((x,w)=>x+ungelesen(w),0),woh:st.wohnungen.reduce((x,w)=>x+vorschlaegeW(w.id).length,0)};
   const tb=(k,l)=>`<button role="tab" aria-selected="${k===t}" class="${k===t?'on':''}" data-t="${k}">${l}</button>`;
   $('#main').innerHTML=`<div class="dWrap"><nav class="dNav" aria-label="Rubriken">${DSEK.map(x=>`<button class="${s===x.s?'on':''}" data-s="${x.s}">${x.i}<span>${x.t}</span>${bd[x.s]?`<span class="rb">${bd[x.s]}</span>`:''}</button>`).join('')}</nav>
-    <section class="dMain">${s==='woh'?`<div class="dTabs" role="tablist" aria-label="Wohneinheit">${st.wohnungen.map(w=>{const n=ungelesen(w)+vorschlaegeW(w.id).length,m=aktMieter(w.id);return `<button role="tab" aria-selected="${w.id===V.dW}" class="${w.id===V.dW?'on':''}" data-w="${w.id}">${esc(w.name)}${m?` <span class="tm">· ${esc(m.spitzname||vorname(m))}</span>`:''}${n?` <span class="rb">${n}</span>`:''}</button>`}).join('')}</div>`:`<div class="dTabs" role="tablist" aria-label="Ansicht">${tb('dash','Dashboard')}${tb('hist','Historie')}<span class="sp4"></span>${jahre.map(j=>tb(j,j)).join('')}</div>`}
-    <div class="dPanel"></div></section></div>`;
+    <section class="dMain">${s==='kom'?'':s==='woh'?`<div class="dTabs" role="tablist" aria-label="Wohneinheit">${st.wohnungen.map(w=>{const n=vorschlaegeW(w.id).length,m=aktMieter(w.id);return `<button role="tab" aria-selected="${w.id===V.dW}" class="${w.id===V.dW?'on':''}" data-w="${w.id}">${esc(w.name)}${m?` <span class="tm">· ${esc(m.spitzname||vorname(m))}</span>`:''}${n?` <span class="rb">${n}</span>`:''}</button>`}).join('')}</div>`:`<div class="dTabs" role="tablist" aria-label="Ansicht">${tb('dash','Dashboard')}${tb('hist','Historie')}<span class="sp4"></span>${jahre.map(j=>tb(j,j)).join('')}</div>`}
+    <div class="dPanel${s==='kom'?' dKomP':''}"></div></section></div>`;
   $$('#main .dNav button').forEach(b=>b.onclick=()=>{V.dS=b.dataset.s;renderV();scrollTo(0,0)});
   $$('#main .dTabs button').forEach(b=>b.onclick=()=>{if(b.dataset.w)V.dW=b.dataset.w;else V.dT=b.dataset.t;renderV();scrollTo(0,0)});
   const P=$('#main .dPanel');
-  ({abr:dAbr,bel:dBel,zst:dZst,woh:dWoh})[s](P,t);
+  ({abr:dAbr,bel:dBel,zst:dZst,kom:dKom,woh:dWoh})[s](P,t);
   P.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.preventDefault();const [a,c]=b.dataset.go.split('|');V.dS=a;if(c){if(a==='woh')V.dW=c;else V.dT=c}renderV();scrollTo(0,0)});
 }
 /* ----- Dashboard: Termine und To-dos (aus den Daten abgeleitet) ----- */
@@ -781,7 +787,7 @@ function dTermine(){
 }
 function dTodos(){
   const st=D.stamm.data,out=[];
-  for(const w of st.wohnungen){const n=ungelesen(w);if(n)out.push({t:`${n>1?n+' neue Nachrichten':'Neue Nachricht'} von ${kurz(w.id)}`,tag:'Wohneinheiten',go:'woh|'+w.id})}
+  for(const w of st.wohnungen){const n=ungelesen(w);if(n)out.push({t:`${n>1?n+' neue Nachrichten':'Neue Nachricht'} von ${kurz(w.id)}`,tag:'Kommunikation',go:'kom'})}
   const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag').length;if(bv)out.push({t:bv>1?`${bv} neue Belege prüfen`:'Neuen Beleg prüfen',tag:'Belege',go:'bel|dash'});
   const uz=unzugeordnet().length;if(uz)out.push({t:`${uz>1?uz+' Fotos':'Foto'} mit unbekanntem Zähler zuordnen`,tag:'Zählerstände',go:'zst|dash'});
   const vz=D.abl.data.liste.filter(a=>a.status==='vorschlag').length;if(vz)out.push({t:vz>1?`${vz} Zählerstände bestätigen`:'Zählerstand bestätigen',tag:'Zählerstände',go:'zst|dash'});
@@ -943,13 +949,54 @@ function dZst(P,t){
     ${dZGruppen(zs,j).map(g=>`<tr class="grp"><td colspan="5"><b>${esc(g.t)}</b>${g.u?` <span class="hint">${g.u}</span>`:''}</td></tr>${g.zs.map(zeile).join('')}`).join('')}</tbody></table></div>
     ${ue.length?`<p class="hint">Weitere Stichtage ${j}: ${ue.map(x=>fd(x.d)+' ('+esc(x.l)+')').join(', ')}.</p>`:''}`;
 }
+/* ----- Kommunikation: je Mieter Chat und Dokumentenaustausch ----- */
+const dDokName=(n,ich)=>n.replace(/^\d{8}_\d{6}_[a-z0-9]{4}_/,'').replace(ich+'_','').replace(/_/g,' ');
+function dKom(P){
+  const st=D.stamm.data,ws=st.wohnungen.filter(w=>aktMieter(w.id));
+  P.innerHTML=`<div class="dW2" style="grid-template-columns:repeat(${ws.length},minmax(0,1fr))">${ws.map(w=>{const m=aktMieter(w.id),n=esc(m.spitzname||vorname(m));
+    return `<div data-kw="${w.id}">${sp({id:'kc'+w.id,titel:'Chat mit '+n,unter:esc(w.name)+' · '+esc(m.name),neu:ungelesen(w),auf:true,
+        body:`<div class="th"></div><textarea placeholder="Nachricht an ${n}"></textarea><div class="knoepfe"><button class="btn sm mSend">Senden</button></div>`})}
+      ${sp({id:'kd'+w.id,titel:'Dokumente',unter:'Austausch mit '+n,auf:true,body:`<div class="kDok"><p class="hint">Lade …</p></div>
+        <div class="knoepfe"><label class="btn sm">${ICON_CLIP} Dokument an ${n} senden<input type="file" class="kUp" accept="application/pdf,image/*" hidden></label></div>
+        <p class="hint">Erscheint bei ${n} in der App unter „Abrechnung“, mit einer Nachricht im Chat.</p>`})}</div>`}).join('')}</div>`;
+  bindSp(P,Object.fromEntries(ws.map(w=>['kc'+w.id,s=>zeigeThread(s,w)])));
+  for(const w of ws){const box=P.querySelector(`[data-kw="${w.id}"]`),m=aktMieter(w.id),ich=m.name.replace(/\s+/g,'_');
+    dDokLaden(box.querySelector('.kDok'),w,m).catch(e=>{box.querySelector('.kDok').innerHTML='<p class="warn">⚠︎ '+esc(e.message)+'</p>'});
+    box.querySelector('.kUp').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+      if(!confirm(`„${f.name}“ an ${m.spitzname||vorname(m)} senden?`))return;
+      try{setStatus('Sende Dokument …');const sauber=f.name.replace(/[^\wäöüÄÖÜß.\-]+/g,'_');
+        const pfad=`dokumente/${stamp()}_${ich}_${sauber}`,bild=/^image\//.test(f.type);
+        await putFile(w.postfach,pfad,bild?await zuschneiden(f,2000):new Uint8Array(await f.arrayBuffer()),'Dokument '+f.name);
+        await putFile(w.postfach,`nachrichten/${stamp()}_vermieter.json`,enc(JSON.stringify({von:'vermieter',name:st.haus.vermieter,text:`Neues Dokument: „${f.name}“ – zu finden in der App unter „Abrechnung“.`,ts:new Date().toISOString()})),'Nachricht');
+        await ladeNachrichten(true);setStatus('Dokument gesendet');renderV()}catch(x){setStatus('⚠︎ '+x.message)}};
+  }
+}
+async function dDokLaden(box,w,m){
+  const ich=m.name.replace(/\s+/g,'_');
+  const [ab,dk,ein,qu]=await Promise.all(['abrechnungen','dokumente','eingang','quittungen'].map(d=>listDir(w.postfach,d).catch(()=>[])));
+  const an=[...ab,...dk].filter(x=>x.type==='file'&&x.name.includes(ich)).sort((a,b)=>b.name.localeCompare(a.name));
+  const qs=new Map(await Promise.all(qu.filter(x=>/\.json$/.test(x.name)).map(async x=>[x.name.replace(/\.json$/,''),(await getJSON(w.postfach,x.path).catch(()=>({}))).data||{}])));
+  const von=ein.filter(x=>/\.jpg$/.test(x.name)).sort((a,b)=>b.name.localeCompare(a.name));
+  const dt=n=>{const x=n.match(/(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)/);return x?`${x[3]}.${x[2]}.${x[1]} ${x[4]}:${x[5]}`:''};
+  const ab2=n=>{const x=n.match(/(\d{4})-(\d\d)-(\d\d)_bis_(\d{4})-(\d\d)-(\d\d)/);return x?`Abrechnung ${x[3]}.${x[2]}.${x[1]}–${x[6]}.${x[5]}.${x[4]}`:null};
+  const stx={akzeptiert:['ok','übernommen'],verworfen:['no','verworfen'],pruefung:['vs','in Prüfung']};
+  const vt=[m.uebergabeprotokoll&&{t:'Übergabeprotokoll',p:m.uebergabeprotokoll}].filter(Boolean);
+  box.innerHTML=`<h4 class="kH">An ${esc(m.spitzname||vorname(m))}</h4>${an.length?`<table class="dT kT">${an.map(x=>`<tr><td>${esc(ab2(x.name)||dDokName(x.name,ich))}<div class="hint">${dt(x.name)||(x.path.startsWith('abrechnungen')?'Abrechnung':'')}</div></td><td class="n"><button class="fBtn kOpen" data-p="${esc(x.path)}" title="Öffnen" aria-label="Öffnen">${ICON_PDF}</button></td></tr>`).join('')}</table>`:'<p class="hint">Noch nichts gesendet.</p>'}
+    <h4 class="kH">Von ${esc(m.spitzname||vorname(m))}</h4>${von.length?`<table class="dT kT">${von.map(x=>{const b=x.name.replace(/\.jpg$/,''),q=qs.get(b),s=q&&stx[q.status];
+      return `<tr><td>Zählerfoto<div class="hint">${dt(x.name)}${q&&q.text?' · '+esc(q.text):''}</div></td><td class="n">${s?`<span class="pill ${s[0]}">${s[1]}</span>`:'<span class="pill">neu</span>'}</td><td class="n"><button class="fBtn kFoto" data-p="${esc(x.path)}" title="Foto ansehen" aria-label="Foto ansehen">${ICON_CAM}</button></td></tr>`}).join('')}</table>`:'<p class="hint">Noch nichts empfangen.</p>'}
+    ${vt.length||m.vertrag?`<h4 class="kH">Vertrag</h4>${m.vertrag?`<p class="hint">${esc(m.vertrag)}</p>`:''}${vt.length?`<table class="dT kT">${vt.map(v=>`<tr><td>${esc(v.t)}</td><td class="n"><button class="fBtn kVt" data-p="${esc(v.p)}" title="Öffnen" aria-label="Öffnen">${ICON_PDF}</button></td></tr>`).join('')}</table>`:''}`:''}`;
+  box.querySelectorAll('.kOpen').forEach(b=>b.onclick=()=>/\.html?$/.test(b.dataset.p)?openDoc(w.postfach,b.dataset.p):zeigeDatei(b.dataset.p,w.postfach));
+  box.querySelectorAll('.kFoto').forEach(b=>b.onclick=()=>zeigeDatei(b.dataset.p,w.postfach));
+  box.querySelectorAll('.kVt').forEach(b=>b.onclick=()=>zeigeDatei(b.dataset.p));
+}
 /* ----- Wohneinheiten: Reiter je Wohnung, Namenskarte oben über beide Spalten ----- */
 function dWoh(P){
-  const wid=V.dW,tmp=document.createElement('div');P.innerHTML='';P.appendChild(tmp);
+  const wid=V.dW,tmp=document.createElement('div'),akt=pfMieter(wid);P.innerHTML='';P.appendChild(tmp);
+  if(akt&&!V.zu.has('mk'+akt.id))V.offen.add('mk'+akt.id);
   try{ZIEL=tmp;vWohnung(wid)}finally{ZIEL=null}
   const karten=[...tmp.children],name=karten.find(c=>c.dataset.sp==='mv'+wid),rest=karten.filter(c=>c!==name);
   const grid=document.createElement('div');grid.className='dW2';const l=document.createElement('div'),r=document.createElement('div');grid.append(l,r);
-  rest.forEach(c=>(c.dataset.sp==='zk'+wid?r:l).appendChild(c));
+  const rechts=id=>/^(mk|ab|zk)/.test(id||'');rest.forEach(c=>(rechts(c.dataset.sp)?r:l).appendChild(c));
   P.innerHTML='';if(name)P.appendChild(name);P.appendChild(grid);
 }
 /* ---------- Karte ---------- */
