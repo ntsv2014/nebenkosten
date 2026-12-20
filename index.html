@@ -678,7 +678,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v99';
+const APPV='nebenkosten-v100';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -840,17 +840,18 @@ function abrTabelle(j){
     const subs=[];for(const n of ns)for(const p of n.posten)if(eltern(p.kostenart)===k.id&&p.kostenart!==k.id&&!subs.some(s=>s.id===p.kostenart))subs.push({id:p.kostenart,name:p.name});
     rows+=`<tr class="${z}"><td>${esc(kName(k.id,k.name))}</td><td class="n">${eur(k.betrag)}</td>${zel(n=>eur(pe(n,k.id)))}</tr>`;
     for(const s of subs)rows+=`<tr class="sub${z}"><td>${esc(kName(s.id,s.name))}</td><td class="n">${eur(ns.reduce((a,n)=>a+pb(n,s.id),0))}</td>${zel(n=>eur(pb(n,s.id)))}</tr>`});
+  const ab=ns.filter(n=>!n.leer),vzS=r2(ab.reduce((a,n)=>a+n.vorauszahlung,0)),erS=r2(ab.reduce((a,n)=>a+n.saldo,0));
   const sum=r2(ka.reduce((a,k)=>a+k.betrag,0)),ohne=n=>n.leer?`<span class="hint">${n.ohneAbrechnung?'ohne Abrechnung':'Leerstand'}</span>`:null;
   rows+=`<tr class="sum"><td>Kosten</td><td class="n">${eur(sum)}</td>${zel(n=>eur(n.summe))}</tr>
-    <tr><td>Vorauszahlungen</td><td class="n hint">–</td>${zel(n=>ohne(n)||'− '+eur(n.vorauszahlung))}</tr>
-    <tr class="erg"><td>Ergebnis</td><td class="n hint">–</td>${zel(n=>ohne(n)||`<span class="dE" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}</span>`)}</tr>`;
+    <tr><td>Vorauszahlungen</td><td class="n">− ${eur(vzS)}</td>${zel(n=>ohne(n)||'− '+eur(n.vorauszahlung))}</tr>
+    <tr class="erg"><td>Ergebnis</td><td class="n"><span class="dE" style="color:${erS>0?'var(--err)':'var(--ok)'}">${erS>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(erS))}</span></td>${zel(n=>ohne(n)||`<span class="dE" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}</span>`)}</tr>`;
   const kopf1=ws.map(w=>{const wo=st.wohnungen.find(x=>x.id===w)||{name:w};return `<th colspan="${ns.filter(n=>n.wohnung===w).length}" class="wh gl">${esc(wo.name)}${wo.flaeche?' · '+num(wo.flaeche,0)+' m²':''}</th>`}).join('');
   const kurzD=d=>fd(d).slice(0,6);
   const kopf2=ns.map((n,i)=>`<th class="n${gl(i)}"><div class="nm">${esc(dNamen(n))}</div><div class="hint">${kurzD(n.von)}–${kurzD(n.bis)}</div></th>`).join('');
   const oa=ns.filter(n=>n.leer&&n.ohneAbrechnung);
   return `<div class="dScroll"><table class="dT abrT"><thead><tr><th></th><th></th>${kopf1}</tr>
     <tr><th>Kostenart</th><th class="n"><div class="nm">Gesamt</div><div class="hint">${prog?'Prognose · ':''}ganzes Haus</div></th>${kopf2}</tr></thead><tbody>${rows}</tbody></table></div>
-    ${oa.length?`<p class="hint">${oa.map(n=>esc(dNamen(n))).join(', ')}: ohne Abrechnung – der Anteil steht nur zur Vollständigkeit da und bleibt beim Vermieter.</p>`:''}
+    ${oa.length?`<p class="hint">${oa.map(n=>esc(dNamen(n))).join(', ')}: ohne Abrechnung – der Anteil steht nur zur Vollständigkeit da und bleibt beim Vermieter. Vorauszahlungen und Ergebnis in der Gesamtspalte summieren nur die abgerechneten Mieter.</p>`:''}
     ${prog?'<p class="hint">Zwischenstand: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>':''}
     ${r.warnungen.length?`<details class="dHin"><summary class="hint">${r.warnungen.length} Hinweis${r.warnungen.length>1?'e':''} zur Berechnung</summary>${r.warnungen.map(w=>`<p class="warn">⚠︎ ${esc(w)}</p>`).join('')}</details>`:''}`;
 }
