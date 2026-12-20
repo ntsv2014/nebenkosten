@@ -19,13 +19,46 @@ header{background:var(--hdr);color:#fff;padding:calc(10px + env(safe-area-inset-
 header h1{margin:0;font-size:18px}header small{opacity:.8}
 #status{font-size:13px;min-height:18px;opacity:.9}
 main{padding:12px;max-width:760px;margin:0 auto}
-body.drei main,body.drei #vnav{max-width:1500px}
-.dreiSp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 90px;column-gap:6px;align-items:start}
-.dreiSp .spalte{min-width:0}
-body.vier main,body.vierK #vnav{max-width:none}
-.dreiSp.vierSp{grid-template-columns:repeat(4,minmax(0,1fr))}
 #hInfo{right:52px;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:19px;font-weight:700}#hInfo.on{background:#fff;color:var(--hdr)}
 body.vierK header h1{padding-right:96px}
+body.desk main{max-width:1560px;padding:18px 20px}body.desk #vnav{display:none}
+.dWrap{display:flex;gap:22px;align-items:flex-start}
+.dNav{flex:0 0 210px;display:flex;flex-direction:column;gap:10px;position:sticky;top:calc(var(--hh,52px) + 18px)}
+.dNav button{display:flex;align-items:center;gap:10px;text-align:left;padding:13px 16px;border-radius:14px;border:1.5px solid var(--hdr);background:#e3eee6;color:var(--schwarz);font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.dNav button .rb{margin-left:auto}.dNav button.on{background:var(--hdr);color:#fff}
+.dMain{flex:1;min-width:0}
+.dTabs{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end;padding-left:12px}.dTabs .sp4{width:14px}
+.dTabs button{padding:10px 20px;border:1.5px solid #b9cdbf;border-bottom:0;border-radius:12px 12px 0 0;background:#e3eee6;color:var(--schwarz);font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.dTabs button.on{background:var(--card);color:var(--hdr);border-color:var(--hdr);font-weight:700;padding:12px 22px;position:relative;top:1.5px}
+.dPanel{background:var(--card);border:1.5px solid var(--hdr);border-radius:0 16px 16px 16px;padding:24px;display:flex;flex-direction:column;gap:20px;min-height:300px}
+.dPanel.dMieP{display:grid;gap:14px;align-items:start;background:none;border:0;padding:0;border-radius:0}
+.dPanel>.sp{margin:0}
+@media (prefers-color-scheme:dark){.dNav button,.dTabs button{background:var(--card);color:var(--fg);border-color:#2d5a3c}.dNav button.on{background:var(--hdr);color:#fff}.dTabs button.on{background:var(--card);color:#86efac;border-color:var(--hdr)}.dH{color:#86efac!important}}
+.dH{margin:0 0 10px;font-size:17px;color:var(--hdr)}.dH .hint{font-weight:400;font-size:13px;margin-left:6px}
+.dKopf{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.dKopf .dH{margin:0}.dKopf .knoepfe{display:flex;gap:8px}.dKopf .btn{margin-top:0}
+.dKpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kpi{border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;cursor:pointer;background:none;text-align:left;font:inherit;color:inherit}
+.kpi:hover{border-color:var(--hdr)}.kpi .l{font-size:12px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.kpi .v{font-size:28px;font-weight:800;margin-top:4px}.kpi .u{font-size:13px;color:var(--mute);margin-top:2px}.kpi.warnK{border-color:#f0c27a;background:var(--hl)}
+.d2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.dList{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.dRow{display:flex;gap:14px;padding:11px 4px;border:0;border-bottom:1px solid var(--line);align-items:baseline;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.dRow:hover{background:var(--hl)}.dRow .dt{width:110px;flex-shrink:0;font-weight:700}.dRow .dt.cb{width:16px;height:16px;border:1.5px solid var(--mute);border-radius:4px;align-self:center}
+.dRow .tx{flex:1}.dRow .tag{font-size:13px;color:var(--mute);white-space:nowrap}.dRow .ar{color:var(--mute);font-size:18px;line-height:1}
+.dScroll{overflow-x:auto}
+table.dT{font-size:15px}table.dT td,table.dT th{padding:9px 12px;vertical-align:middle}table.dT thead th{border-bottom:2px solid var(--hdr);font-size:13.5px;vertical-align:bottom}
+table.dT tr.z1>td{background:rgba(20,83,45,.06)}@media (prefers-color-scheme:dark){table.dT tr.z1>td{background:rgba(134,239,172,.06)}}
+table.dT tr.sub>td:first-child{padding-left:32px}table.dT tr.sub>td{color:var(--mute);font-size:14px}
+table.dT tr.sum>td{font-weight:700;border-top:2px solid var(--hdr)}table.dT .gl{border-left:1.5px solid var(--line)}
+table.dT th.wh{background:var(--hdr);color:#fff;text-align:center;border-radius:8px 8px 0 0;border-bottom:0;font-size:14px}
+table.dT .nm{font-weight:700;color:var(--fg);font-size:14.5px}table.dT .hint{font-weight:400;font-size:12px;margin:0}
+table.dT tr.erg td{border-bottom:0;font-weight:700}.dE{font-size:19px;white-space:nowrap}
+table.dT tr.grp td{padding-top:18px;border-bottom:2px solid var(--hdr);color:var(--hdr)}table.dT .c{text-align:center}
+table.dT tr.dOff td{background:var(--hl)}i.dSw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.dDiag{max-width:480px}table.dT td.nw{white-space:nowrap}.dCards .sp.dZ2{grid-column:span 2}.dCards .sp-body{overflow-x:auto}.dDiag .diag{width:100%}
+.dCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}.dCards>.sp,.dCards .sp{margin:0}
+button.lnk{border:0;background:none;padding:0;font:inherit;color:var(--hdr);cursor:pointer;text-decoration:underline}
+details.dHin summary{cursor:pointer}
 nav#tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav#tabs button{flex:1;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute)}
 nav#tabs button b{display:block;font-size:20px;font-weight:400}
@@ -645,7 +678,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v97';
+const APPV='nebenkosten-v98';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -678,30 +711,232 @@ const vorschlaegeW=wid=>zaehlerFuer(wid).flatMap(z=>vorschlaegeZ(z.nr));
 function navV(){
   const st=D.stamm.data,bv=D.bel.data.liste.filter(b=>b.status==='vorschlag').length;
   const n=w=>vorschlaegeW(w.id).length+ungelesen(w);
-  const mo=modus(),vier=sehrBreit.matches;
-  const kn=[{t:'akt',label:'Aktuell',bdg:bv+unzugeordnet().length},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
-    vier?{t:'kal',label:'Abrechnungen',title:'Abrechnungen'}:{t:'kal',label:ICON_KAL,rund:1,title:'Abrechnungen'}];
-  if(!vier)kn.push({t:'haus',label:'i',rund:1,info:1,title:'Haus und App'});
-  let hi=$('#hInfo');if(vier&&!hi){$('#hRef').insertAdjacentHTML('beforebegin','<button class="hico" id="hInfo" title="Haus und App" aria-label="Haus und App">i</button>');hi=$('#hInfo')}
-  if(hi){hi.hidden=!vier;hi.classList.toggle('on',V.tab==='haus');hi.onclick=()=>{V.mSicht=false;V.tab='haus';renderV();scrollTo(0,0)}}
-  document.body.classList.toggle('vierK',vier);
-  const aktiv=mo==='vier'?['akt',...st.wohnungen.map(w=>w.id),'kal']:mo==='drei'?['akt',...st.wohnungen.map(w=>w.id)]:V.tab;
-  knopfzeile(kn,aktiv,t=>{if(t===V.tab&&st.wohnungen.some(w=>w.id===t))V.mSicht=!V.mSicht;else V.mSicht=false;V.tab=t;renderV()});
+  knopfzeile([{t:'akt',label:'Aktuell',bdg:bv+unzugeordnet().length},...st.wohnungen.map(w=>({t:w.id,label:esc(kurz(w.id)),bdg:n(w)})),
+    {t:'kal',label:ICON_KAL,rund:1,title:'Abrechnungen'},{t:'haus',label:'i',rund:1,info:1,title:'Haus und App'}],V.tab,t=>{if(t===V.tab&&st.wohnungen.some(w=>w.id===t))V.mSicht=!V.mSicht;else V.mSicht=false;V.tab=t;renderV()});
+  let hi=$('#hInfo');if(!hi&&$('#hRef')){$('#hRef').insertAdjacentHTML('beforebegin','<button class="hico" id="hInfo" title="Haus und App" aria-label="Haus und App">i</button>');hi=$('#hInfo')}
+  if(hi){hi.hidden=!breit.matches;hi.classList.toggle('on',V.tab==='haus');hi.onclick=()=>{V.mSicht=false;V.tab=V.tab==='haus'?'akt':'haus';renderV();scrollTo(0,0)}}
+  document.body.classList.toggle('vierK',breit.matches);
 }
 let ZIEL=null;const Z=()=>ZIEL||$('#main');
-const breit=matchMedia('(min-width:1100px)'),sehrBreit=matchMedia('(min-width:1600px)');
-[breit,sehrBreit].forEach(q=>q.addEventListener('change',()=>{if(typeof V!=='undefined'&&V.tab&&D.stamm)renderV()}));
-function modus(){const t=V.tab,ws=D.stamm.data.wohnungen,sp=t==='akt'||ws.some(w=>w.id===t);if(V.mSicht)return 'eins';
-  if(sehrBreit.matches&&(sp||t==='kal'))return 'vier';if(breit.matches&&sp)return 'drei';return 'eins'}
+const breit=matchMedia('(min-width:1100px)');
+breit.addEventListener('change',()=>{if(typeof V!=='undefined'&&V.tab&&D.stamm)renderV()});
 function renderV(){
   navV();
-  const t=V.tab,ws=D.stamm.data.wohnungen,mo=modus(),drei=mo!=='eins';
-  document.body.classList.toggle('drei',drei);document.body.classList.toggle('vier',mo==='vier');
-  if(drei){$('#main').innerHTML=`<div class="dreiSp${mo==='vier'?' vierSp':''}"><div class="spalte" data-col="akt"></div>${ws.map(w=>`<div class="spalte" data-col="${w.id}"></div>`).join('')}${mo==='vier'?'<div class="spalte" data-col="kal"></div>':''}</div>`;
-    try{ZIEL=$('#main [data-col="akt"]');vAktuell();for(const w of ws){ZIEL=$(`#main [data-col="${w.id}"]`);vWohnung(w.id)}
-      if(mo==='vier'){ZIEL=$('#main [data-col="kal"]');vKalender()}}finally{ZIEL=null}
-    $$('#main .spalte').forEach(c=>c.classList.toggle('aktiv',c.dataset.col===t));return}
+  const desk=deskAn();document.body.classList.toggle('desk',desk);
+  if(desk)return vDesk();
+  const t=V.tab;
   if(t==='akt')vAktuell();else if(t==='kal')vKalender();else if(t==='haus')vHaus();else if(V.mSicht)vMieterSicht(t);else vWohnung(t);
+}
+/* ===== Desktop: Rubriken links, Reiter oben (Dashboard · Historie · Jahrgänge) ===== */
+const deskAn=()=>breit.matches&&!V.mSicht&&V.tab!=='haus';
+const DI=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const DSEK=[{s:'abr',t:'Abrechnungen',i:DI('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>')},
+  {s:'bel',t:'Belege',i:DI('<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>')},
+  {s:'zst',t:'Zählerstände',i:DI('<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M12 5V3"/>')},
+  {s:'mie',t:'Mieter',i:DI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/>')}];
+function dJahre(){const st=D.stamm.data,h=today(),jh=+h.slice(0,4),s=new Set(Object.keys(st.vergleich||{}).map(Number));
+  for(let j=st.belege_ab_jahr||2025;j<=jh+(+h.slice(5,7)===12?1:0);j++)s.add(j);
+  for(const a of alleAbr())s.add(+(a.jahr||a.von.slice(0,4)));
+  return [...s].filter(Boolean).sort((a,b)=>b-a).map(String)}
+const dNamen=n=>n.mv?(n.mv.spitzname||vorname(n.mv)):'Leerstand';
+function vDesk(){
+  const st=D.stamm.data,jahre=dJahre();V.mSicht=false;
+  if(!V.dS)V.dS='abr';if(!V.dT)V.dT='dash';
+  if(V.dS!=='mie'&&V.dT!=='dash'&&V.dT!=='hist'&&!jahre.includes(V.dT))V.dT='dash';
+  const s=V.dS,t=V.dT;
+  const bd={abr:alleAbr().filter(a=>abrStatus(a)==='offen').length,bel:D.bel.data.liste.filter(b=>b.status==='vorschlag').length,
+    zst:unzugeordnet().length+D.abl.data.liste.filter(a=>a.status==='vorschlag').length,mie:st.wohnungen.reduce((x,w)=>x+ungelesen(w),0)};
+  const tb=(k,l)=>`<button role="tab" aria-selected="${k===t}" class="${k===t?'on':''}" data-t="${k}">${l}</button>`;
+  $('#main').innerHTML=`<div class="dWrap"><nav class="dNav" aria-label="Rubriken">${DSEK.map(x=>`<button class="${s===x.s?'on':''}" data-s="${x.s}">${x.i}<span>${x.t}</span>${bd[x.s]?`<span class="rb">${bd[x.s]}</span>`:''}</button>`).join('')}</nav>
+    <section class="dMain">${s==='mie'?'':`<div class="dTabs" role="tablist" aria-label="Ansicht">${tb('dash','Dashboard')}${tb('hist','Historie')}<span class="sp4"></span>${jahre.map(j=>tb(j,j)).join('')}</div>`}
+    <div class="dPanel${s==='mie'?' dMieP':''}"></div></section></div>`;
+  $$('#main .dNav button').forEach(b=>b.onclick=()=>{V.dS=b.dataset.s;renderV();scrollTo(0,0)});
+  $$('#main .dTabs button').forEach(b=>b.onclick=()=>{V.dT=b.dataset.t;renderV();scrollTo(0,0)});
+  const P=$('#main .dPanel');
+  ({abr:dAbr,bel:dBel,zst:dZst,mie:dMie})[s](P,t);
+  P.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.preventDefault();const [a,c]=b.dataset.go.split('|');V.dS=a;if(c)V.dT=c;renderV();scrollTo(0,0)});
+}
+/* ----- Dashboard: Termine und To-dos (aus den Daten abgeleitet) ----- */
+function dTermine(){
+  const st=D.stamm.data,h=today(),jh=+h.slice(0,4),out=[],von=NK.ds(NK.dn(h)-TOL),bis=NK.ds(NK.dn(h)+550);
+  const alle=st.wohnungen.map(w=>kurz(w.id)).join(' und ');
+  for(const j of [jh,jh+1])for(const x of stichtage(null,j,true)){if(x.d<von||x.d>bis)continue;
+    const t=x.strom?'Heizstrom ablesen (Strompreisänderung)':/Jahres/.test(x.l)?`Ablesung bei ${alle}`:`${x.l}: Zwischenablesung`;
+    if(!out.some(o=>o.d===x.d&&o.t===t))out.push({d:x.d,t,go:'zst|dash'})}
+  const iv=st.ista_vertrag;if(iv&&iv.ende&&iv.ende>=h)out.push({d:iv.ende,t:'ista-Vertrag endet, letzte ista-Ablesung',go:'abr|dash'});
+  const j=abrJahr(),j0=j+'-01-01',j1=j+'-12-31';
+  for(const m of st.mietverhaeltnisse){if(m.ohne_abrechnung||m.von>j1||(m.bis&&m.bis<j0))continue;
+    const n=m.spitzname||vorname(m);
+    if(m.von>j+'-11-30'){const d=(j+2)+'-01-31';if(d<=bis)out.push({d,lab:'Jan. '+(j+2),t:`Erste Abrechnung für ${n} (${fd(m.von)}–31.12.${j+1})`,go:'abr|'+(j+1)});continue}
+    if((m.abrechnungen||[]).some(a=>String(a.jahr||a.von.slice(0,4))===String(j)))continue;
+    out.push({d:(j+1)+'-01-31',lab:'Jan. '+(j+1),t:`Abrechnung ${j} für ${n} erstellen (Frist 31.12.${j+1})`,go:'abr|'+j})}
+  return out.sort((a,b)=>a.d.localeCompare(b.d));
+}
+function dTodos(){
+  const st=D.stamm.data,out=[];
+  for(const w of st.wohnungen){const n=ungelesen(w);if(n)out.push({t:`${n>1?n+' neue Nachrichten':'Neue Nachricht'} von ${kurz(w.id)}`,tag:'Mieter',go:'mie'})}
+  const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag').length;if(bv)out.push({t:bv>1?`${bv} neue Belege prüfen`:'Neuen Beleg prüfen',tag:'Belege',go:'bel|dash'});
+  const uz=unzugeordnet().length;if(uz)out.push({t:`${uz>1?uz+' Fotos':'Foto'} mit unbekanntem Zähler zuordnen`,tag:'Zählerstände',go:'zst|dash'});
+  const vz=D.abl.data.liste.filter(a=>a.status==='vorschlag').length;if(vz)out.push({t:vz>1?`${vz} Zählerstände bestätigen`:'Zählerstand bestätigen',tag:'Zählerstände',go:'zst|dash'});
+  const ue=st.zaehler.filter(aktivZ).filter(z=>ueberfaellig(z,z.wohnung||null).length);if(ue.length)out.push({t:'Ablesung überfällig: '+ue.map(z=>zN(z)).join(', '),tag:'Zählerstände',go:'zst|dash'});
+  const j=String(abrJahr()),fehl=KAT.filter(k=>!k.optional).map(k=>({k,...katStatus(k,j)})).filter(x=>!['ok','zaehler'].includes(x.st));
+  if(fehl.length)out.push({t:`Belege ${j} vervollständigen: ${fehl.map(x=>x.k.name).join(', ')}`,tag:'Belege',go:'bel|'+j});
+  for(const a of alleAbr().filter(a=>abrStatus(a)==='offen'))out.push({t:`Abrechnung ${abrTitel(a)} ${a.mv.spitzname||vorname(a.mv)}: ${a.ergebnis<0?'Guthaben':'Nachzahlung'} ${eur(Math.abs(a.ergebnis))} noch nicht ausgeglichen`,tag:'Abrechnungen',go:'abr|'+(a.jahr||a.von.slice(0,4))});
+  return out;
+}
+const dZeile=(l,t,go,tag='')=>`<button class="dRow" data-go="${go}"><span class="dt">${l}</span><span class="tx">${esc(t)}</span>${tag?`<span class="tag">${esc(tag)}</span>`:''}<span class="ar" aria-hidden="true">›</span></button>`;
+function dAbr(P,t){
+  if(t==='dash'){
+    const j=String(abrJahr()),r=abrJahrErgebnis(j),prog=j+'-12-31'>=today(),st=D.stamm.data;
+    const sum=r?r2(umlagefaehig(r).reduce((a,k)=>a+k.betrag,0)):0,vj=kostenJahre().find(x=>+x.j===+j-1);
+    const kp=(l,v,u,go,cls='',farbe='')=>`<button class="kpi ${cls}" data-go="${go}"><div class="l">${l}</div><div class="v"${farbe?` style="color:${farbe}"`:''}>${v}</div><div class="u">${u}</div></button>`;
+    const mk=st.wohnungen.map(w=>aktMieter(w.id)).filter(Boolean).map(mv=>{const n=r&&r.nutzer.find(x=>x.mv&&x.mv.id===mv.id);if(!n||n.leer)return'';
+      return kp(`${esc(mv.spitzname||vorname(mv))} · ${n.von.slice(5)==='01-01'&&n.bis.slice(5)==='12-31'?j:fd(n.von).slice(0,6)+'–'+fd(n.bis).slice(0,6)+j}`,eur(Math.abs(n.saldo)),`${n.saldo>0?'Nachzahlung':'Guthaben'}${prog?' (Zwischenstand)':''}`,'abr|'+j,'',n.saldo>0?'var(--err)':'var(--ok)')}).join('');
+    const pf=KAT.filter(k=>!k.optional).map(k=>({k,...katStatus(k,j)})),fe=pf.filter(x=>['ok','zaehler'].includes(x.st)).length,off=pf.filter(x=>!['ok','zaehler'].includes(x.st));
+    const te=dTermine(),td=dTodos();
+    P.innerHTML=`<div class="dKpi">${kp('Gesamtkosten '+j,eur(sum),`${prog?'Prognose':'umlagefähig'}${vj?' · '+(+j-1)+': '+eur(Object.values(vj.g).reduce((a,b)=>a+b,0)).replace(/,\d\d /,' '):''}`,'abr|hist')}${mk}
+      ${kp('Belege '+j,`${fe} von ${pf.length}`,off.length?off.map(x=>x.k.name).join(', ')+' offen':'vollständig','bel|'+j,off.length?'warnK':'')}</div>
+      <div class="d2"><div><h2 class="dH">Termine</h2><div class="dList">${te.map(x=>dZeile(x.lab||fd(x.d),x.t,x.go)).join('')||'<p class="hint leer">Keine Termine.</p>'}</div></div>
+      <div><h2 class="dH">To-dos</h2><div class="dList">${td.map(x=>dZeile('',x.t,x.go,x.tag).replace('<span class="dt"></span>','<span class="dt cb" aria-hidden="true"></span>')).join('')||'<p class="hint leer">Nichts zu tun.</p>'}</div></div></div>`;
+    return}
+  if(t==='hist'){
+    const js=kostenJahre(),gr=KGRUPPEN.filter(([k])=>js.some(x=>x.g[k])),S=x=>Object.values(x.g).reduce((a,b)=>a+b,0),n=js.length;
+    const dl=(a,b)=>{const d=r2(a-b);return `<span style="color:${Math.abs(d)<.01?'var(--mute)':d>0?'var(--err)':'var(--ok)'}">${Math.abs(d)<.01?'±':d>0?'+':'−'}${eur(Math.abs(d))}</span>`};
+    P.innerHTML=`<div><h2 class="dH">Gesamtkosten des Hauses nach Kostenart</h2><p class="hint" style="margin:-4px 0 12px">${js.map(x=>x.j+': '+esc(x.quelle)).join(' · ')}</p>
+      <div class="dDiag">${saeulenSVG(js)}</div></div>
+      <div class="dScroll"><table class="dT"><thead><tr><th>Kostenart</th>${js.map(x=>`<th class="n">${x.j}${x.prognose?'*':''}</th>`).join('')}${n>1?`<th class="n">${js[n-1].j} zu ${js[n-2].j}</th>`:''}</tr></thead><tbody>
+      ${gr.map(([k,l,f],i)=>`<tr class="${i%2?'z1':''}"><td><i class="dSw" style="background:${f}"></i>${l}</td>${js.map(x=>`<td class="n">${eur(x.g[k]||0)}</td>`).join('')}${n>1?`<td class="n">${dl(js[n-1].g[k]||0,js[n-2].g[k]||0)}</td>`:''}</tr>`).join('')}
+      <tr class="sum"><td>Summe</td>${js.map(x=>`<td class="n">${eur(S(x))}</td>`).join('')}${n>1?`<td class="n">${dl(S(js[n-1]),S(js[n-2]))}</td>`:''}</tr></tbody></table></div>
+      ${js.some(x=>x.prognose)?'<p class="hint">* Prognose: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>':''}`;
+    return}
+  dAbrJahr(P,t);
+}
+function dAbrJahr(P,j){
+  const st=D.stamm.data,ab=st.belege_ab_jahr||2025,jh=+today().slice(0,4);
+  const gesp=alleAbr().filter(a=>String(a.jahr||a.von.slice(0,4))===j).sort((a,b)=>a.mv.wohnung.localeCompare(b.mv.wohnung));
+  const ext=gesp.filter(a=>a.quelle!=='app');
+  const status=+j>=jh?'läuft noch':gesp.some(a=>a.quelle==='app')?'abgerechnet':ext.length?'abgerechnet durch '+ext[0].quelle:'bereit zur Abrechnung';
+  let h=`<div class="dKopf"><h2 class="dH">Abrechnung ${j} · ${esc(status)}</h2><div class="knoepfe">${+j>=ab?`<button class="btn sm sec" data-go="bel|${j}">Belege ${j}</button>`:''}<button class="btn sm sec" data-go="zst|${j}">Zählerstände ${j}</button></div></div>`;
+  if(+j>=ab){h+=abrTabelle(j)+sp({id:'dRe'+j,titel:'Abrechnung erstellen',unter:'Einzelabrechnungen als PDF, Druckansicht, ins Postfach · anderer Zeitraum',
+      body:`<div class="row"><div><label>von</label><input type="date" class="aV" value="${j}-01-01"></div><div><label>bis</label><input type="date" class="aB" value="${j}-12-31"></div><div style="flex:0 0 auto;align-self:flex-end"><button class="btn sm sec aGo2">Berechnen</button></div></div><div class="aOut"></div>`})}
+  else{const x=kostenJahre().find(x=>x.j===j);
+    h+=x?`<table class="dT"><thead><tr><th>Kostenart (ganzes Haus)</th><th class="n">${j}</th></tr></thead><tbody>${KGRUPPEN.filter(([k])=>x.g[k]).map(([k,l,f],i)=>`<tr class="${i%2?'z1':''}"><td><i class="dSw" style="background:${f}"></i>${l}</td><td class="n">${eur(x.g[k])}</td></tr>`).join('')}
+      <tr class="sum"><td>Summe</td><td class="n">${eur(Object.values(x.g).reduce((a,b)=>a+b,0))}</td></tr></tbody></table><p class="hint">Quelle: ${esc(x.quelle)}. Belege werden in der App erst ab ${ab} erfasst.</p>`:''}
+  if(gesp.length)h+=sp({id:'dAb'+j,titel:'Gespeicherte Abrechnungen '+j,unter:gesp.map(a=>esc(a.mv.spitzname||vorname(a.mv))).join(', '),auf:true,
+    body:gesp.map(a=>`<div class="item"><b>${esc(a.mv.name)}</b> <span class="hint">· ${esc((st.wohnungen.find(w=>w.id===a.mv.wohnung)||{}).name||'')}</span>${abrZeile(a,false)}</div>`).join('')});
+  P.innerHTML=h;
+  bindSp(P,{['dRe'+j]:s=>{const o=s.querySelector('.aOut');if(!o.innerHTML)rechne(j+'-01-01',j+'-12-31',o)}});bindAbr(P);
+  const g=P.querySelector('.aGo2');if(g)g.onclick=()=>{const s=g.closest('.sp'),o=s.querySelector('.aOut');o.innerHTML='';rechne(s.querySelector('.aV').value,s.querySelector('.aB').value,o)};
+}
+function abrTabelle(j){
+  const r=abrJahrErgebnis(j);if(!r)return '<p class="hint">Für dieses Jahr ist keine Berechnung möglich.</p>';
+  const st=D.stamm.data,ka=umlagefaehig(r),ns=r.nutzer.slice().sort((a,b)=>a.wohnung.localeCompare(b.wohnung)||a.von.localeCompare(b.von));
+  const ws=[...new Set(ns.map(n=>n.wohnung))],prog=j+'-12-31'>=today();
+  const gl=i=>i===0||ns[i].wohnung!==ns[i-1].wohnung?' gl':'';
+  const pe=(n,id)=>n.posten.filter(p=>eltern(p.kostenart)===id).reduce((a,p)=>a+p.betrag,0);
+  const pb=(n,id)=>n.posten.filter(p=>p.kostenart===id).reduce((a,p)=>a+p.betrag,0);
+  const zel=(f,x='')=>ns.map((n,i)=>`<td class="n${gl(i)}${x}">${f(n)}</td>`).join('');
+  let rows='';ka.forEach((k,gi)=>{const z=gi%2?' z1':'';
+    const subs=[];for(const n of ns)for(const p of n.posten)if(eltern(p.kostenart)===k.id&&p.kostenart!==k.id&&!subs.some(s=>s.id===p.kostenart))subs.push({id:p.kostenart,name:p.name});
+    rows+=`<tr class="${z}"><td>${esc(kName(k.id,k.name))}</td><td class="n">${eur(k.betrag)}</td>${zel(n=>eur(pe(n,k.id)))}</tr>`;
+    for(const s of subs)rows+=`<tr class="sub${z}"><td>${esc(kName(s.id,s.name))}</td><td class="n">${eur(ns.reduce((a,n)=>a+pb(n,s.id),0))}</td>${zel(n=>eur(pb(n,s.id)))}</tr>`});
+  const sum=r2(ka.reduce((a,k)=>a+k.betrag,0)),ohne=n=>n.leer?`<span class="hint">${n.ohneAbrechnung?'ohne Abrechnung':'Leerstand'}</span>`:null;
+  rows+=`<tr class="sum"><td>Kosten</td><td class="n">${eur(sum)}</td>${zel(n=>eur(n.summe))}</tr>
+    <tr><td>Vorauszahlungen</td><td class="n hint">–</td>${zel(n=>ohne(n)||'− '+eur(n.vorauszahlung))}</tr>
+    <tr class="erg"><td>Ergebnis</td><td class="n hint">–</td>${zel(n=>ohne(n)||`<span class="dE" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}</span>`)}</tr>`;
+  const kopf1=ws.map(w=>{const wo=st.wohnungen.find(x=>x.id===w)||{name:w};return `<th colspan="${ns.filter(n=>n.wohnung===w).length}" class="wh gl">${esc(wo.name)}${wo.flaeche?' · '+num(wo.flaeche,0)+' m²':''}</th>`}).join('');
+  const kurzD=d=>fd(d).slice(0,6);
+  const kopf2=ns.map((n,i)=>`<th class="n${gl(i)}"><div class="nm">${esc(dNamen(n))}</div><div class="hint">${kurzD(n.von)}–${kurzD(n.bis)}</div></th>`).join('');
+  const oa=ns.filter(n=>n.leer&&n.ohneAbrechnung);
+  return `<div class="dScroll"><table class="dT abrT"><thead><tr><th></th><th></th>${kopf1}</tr>
+    <tr><th>Kostenart</th><th class="n"><div class="nm">Gesamt</div><div class="hint">${prog?'Prognose · ':''}ganzes Haus</div></th>${kopf2}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${oa.length?`<p class="hint">${oa.map(n=>esc(dNamen(n))).join(', ')}: ohne Abrechnung – der Anteil steht nur zur Vollständigkeit da und bleibt beim Vermieter.</p>`:''}
+    ${prog?'<p class="hint">Zwischenstand: Zählerstände bis Jahresende hochgerechnet, fehlende Rechnungen geschätzt.</p>':''}
+    ${r.warnungen.length?`<details class="dHin"><summary class="hint">${r.warnungen.length} Hinweis${r.warnungen.length>1?'e':''} zur Berechnung</summary>${r.warnungen.map(w=>`<p class="warn">⚠︎ ${esc(w)}</p>`).join('')}</details>`:''}`;
+}
+/* ----- Belege ----- */
+function dBel(P,t){
+  const st=D.stamm.data,ab=st.belege_ab_jahr||2025,h=today(),jh=+h.slice(0,4);
+  if(t==='dash'){
+    const bv=D.bel.data.liste.filter(b=>b.status==='vorschlag'),aj=abrJahr();
+    const js=[...new Set([aj,jh,...(+h.slice(5,7)===12?[jh+1]:[])])].map(String);
+    js.forEach(j=>{if(!V.zu.has('bel'+j))V.offen.add('bel'+j)});
+    P.innerHTML=(bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'automatisch ausgelesen – bitte prüfen',neu:bv.length,auf:true,body:bv.map(belegVorschlagHTML).join('')}):'')+
+      `<div class="dCards">${js.map(j=>belegJahrKarte(j)).join('')}</div>`;
+    bindSp(P);bindBelegVorschlaege();bindBelegKacheln(P);return}
+  if(t==='hist'){
+    const js=[];for(let j=ab;j<=jh;j++)js.push(String(j));
+    const zeilen=KAT.map(k=>({k,v:js.map(j=>katStatus(k,j))})).filter(x=>x.v.some(s=>s.bs.length));
+    P.innerHTML=`<h2 class="dH">Belege je Kostenart</h2><div class="dScroll"><table class="dT"><thead><tr><th>Kostenart</th>${js.map(j=>`<th class="n">${j}</th>`).join('')}</tr></thead><tbody>
+      ${zeilen.map((x,i)=>`<tr class="${i%2?'z1':''}"><td>${esc(x.k.name)}</td>${x.v.map((s,ji)=>`<td class="n"><button class="lnk" data-go="bel|${js[ji]}">${s.bs.length?eur(s.summe):'–'}</button><div class="hint">${s.bs.length} Beleg${s.bs.length===1?'':'e'}${s.st==='teil'?' · Lücke':''}</div></td>`).join('')}</tr>`).join('')}
+      <tr class="sum"><td>Summe</td>${js.map((j,ji)=>`<td class="n">${eur(zeilen.reduce((a,x)=>a+x.v[ji].summe,0))}</td>`).join('')}</tr></tbody></table></div>
+      <p class="hint">Beträge anteilig auf das Kalenderjahr umgerechnet. Belege werden in der App ab ${ab} erfasst; frühere Jahre stehen unter Abrechnungen › Historie.</p>`;
+    return}
+  const j=t;if(+j<ab){P.innerHTML=`<p class="hint">Für ${j} sind keine Belege in der App erfasst – die Abrechnung kam von ista. <button class="lnk" data-go="abr|${j}">Abrechnung ${j} ansehen</button></p>`;return}
+  V.offen.add('dbel'+j);
+  const ks=KAT.map(k=>({k,...katStatus(k,j)})),bs=[];for(const x of ks)for(const b of x.bs)if(!bs.some(y=>y.b.id===b.id))bs.push({b,k:x.k});
+  bs.sort((a,b)=>(a.b.datum||'').localeCompare(b.b.datum||''));
+  const ws=id=>(D.stamm.data.wohnungen.find(w=>w.id===id)||{}).name||'';
+  const offen=ks.filter(x=>!x.k.optional&&!['ok','zaehler'].includes(x.st));
+  P.innerHTML=belegJahrKarte(j,{id:'dbel'+j})+`<div class="dScroll"><table class="dT"><thead><tr><th>Datum</th><th>Kostenart</th><th>Beleg</th><th>Zeitraum</th><th class="n">Betrag</th><th></th></tr></thead><tbody>
+    ${bs.map(({b,k},i)=>`<tr class="${i%2?'z1':''}"><td class="nw">${b.datum?fd(b.datum):'–'}</td><td class="nw">${esc(k.name)}</td><td>${esc(b.text||b.dateiname||'')}${b.wohnung?` <span class="hint">· ${esc(ws(b.wohnung))}</span>`:''}</td><td class="hint">${b.von?fd(b.von)+'–'+fd(b.bis):''}</td><td class="n">${eur(b.betrag)}</td><td class="n">${b.datei?`<button class="fBtn dDat" data-p="${esc(b.datei)}" title="Beleg öffnen" aria-label="Beleg öffnen">${ICON_PDF}</button>`:''}</td></tr>`).join('')}
+    ${offen.map(x=>`<tr class="dOff"><td>offen</td><td>${esc(x.k.name)}</td><td colspan="4">${x.st==='teil'?'Zeitraum nicht vollständig belegt':x.st==='fehlt'?'Beleg fehlt':'Beleg kommt noch'}</td></tr>`).join('')}</tbody></table></div>`;
+  bindSp(P);bindBelegKacheln(P);
+  P.querySelectorAll('.dDat').forEach(b=>b.onclick=async()=>{try{await zeigeDatei(b.dataset.p)}catch(e){setStatus('⚠︎ '+e.message)}});
+}
+/* ----- Zählerstände ----- */
+const dAbl=z=>D.abl.data.liste.filter(a=>a.zaehler===z.nr&&a.status!=='verworfen'&&a.status!=='vorschlag'&&(z.art==='heizstrom'?a.ht!=null||a.nt!=null:a.wert!=null)).sort((a,b)=>a.datum.localeCompare(b.datum));
+const dStand=(z,a)=>z.art==='heizstrom'?`${num(a.ht??0,0)} / ${num(a.nt??0,0)} kWh`:`${num(a.wert,3)} ${esc(z.einheit||'')}`;
+const dWer=a=>a.von?esc(vorname({name:a.von})):a.quelle?esc({ista:'ista',eon:'E.ON',stadtwerke:'Stadtwerke'}[a.quelle]||a.quelle):'';
+function dZGruppen(zs,j){
+  const st=D.stamm.data,j0=j+'-01-01',j1=j+'-12-31';
+  const mvs=w=>st.mietverhaeltnisse.filter(m=>m.wohnung===w&&m.von<=j1&&(!m.bis||m.bis>=j0)).sort((a,b)=>a.von.localeCompare(b.von));
+  const wl=w=>{const ms=mvs(w);return ms.map((m,i)=>esc(m.spitzname||vorname(m))+(ms.length>1?(i===0&&m.bis?' bis '+fd(m.bis).slice(0,6):' ab '+fd(m.von).slice(0,6)):'')).join(' · ')};
+  return [...st.wohnungen.map(w=>({t:w.name,u:wl(w.id),zs:zs.filter(z=>z.wohnung===w.id)})),{t:'Haus',u:'Heizstrom und Hauptwasser',zs:zs.filter(z=>!z.wohnung)}].filter(g=>g.zs.length);
+}
+function dZst(P,t){
+  const st=D.stamm.data,jh=+today().slice(0,4);
+  if(t==='dash'){
+    if(!V.zu.has('zst'+jh))V.offen.add('zst'+jh);
+    const uz=unzugeordnet(),vz=st.zaehler.filter(z=>vorschlaegeZ(z.nr).length);
+    P.innerHTML=(uz.length?sp({id:'unzug',titel:'Unbekannte Zähler',unter:'Foto mit unbekannter Zählernummer',neu:uz.length,auf:true,
+        body:uz.map(a=>`<div class="item"><b>${esc(a.von||'')}</b> · ${fd(a.datum)}${a.gelesen?` · Nr. ${esc(a.gelesen)}`:''}<div class="knoepfe"><button class="btn sm uzGo" data-id="${esc(a.id)}">Zuordnen …</button></div></div>`).join('')}):'')+
+      zaehlerStandKarte(String(jh))+
+      (vz.length?`<h2 class="dH">Neue Zählerstände prüfen</h2><div class="dCards">${vz.map(z=>`<div class="dZk">${zaehlerKarte(z,z.wohnung)}</div>`).join('')}</div>`:'<p class="hint leer">Keine neuen Zählerstände zu prüfen.</p>');
+    bindSp(P);
+    P.querySelectorAll('.uzGo').forEach(b=>b.onclick=()=>unbekanntDialog(b.dataset.id));
+    P.querySelectorAll('.ztile').forEach(x=>x.onclick=()=>{if(x.dataset.z){V.zInline=V.zInline===x.dataset.z?null:x.dataset.z;const y=scrollY;renderV();scrollTo(0,y)}else{V.dT=String(jh);renderV()}});
+    P.querySelectorAll('.sp[data-nr]').forEach(s=>bindZaehler(s,st.zaehler.find(z=>z.nr===s.dataset.nr),renderV));
+    return}
+  if(t==='hist'){
+    const gr=dZGruppen(st.zaehler,jh);
+    P.innerHTML=gr.map(g=>`<h2 class="dH">${esc(g.t)}${g.u?` <span class="hint">${g.u}</span>`:''}</h2><div class="dCards">${g.zs.map(z=>{const rs=dAbl(z).reverse(),ht=z.art==='heizstrom';
+      const vb=(a,i)=>{const p=rs[i+1];if(!p)return'';return ht?`+${num((a.ht??0)-(p.ht??0),0)} / +${num((a.nt??0)-(p.nt??0),0)}`:'+'+num(a.wert-p.wert,3)};
+      return sp({id:'zh'+z.nr,titel:esc(zN(z))+(z.bis&&z.bis<today()?' · ausgebaut':''),unter:`Nr. ${esc(z.nr)}${z.ab?' · seit '+fd(z.ab):''}${z.bis?' · bis '+fd(z.bis):''}${z.eichfrist?' · Eichfrist '+fd(z.eichfrist):''}`,auf:true,cls:ht?'dZh dZ2':'dZh',
+        body:rs.length?`<table class="zT"><tr><th>Datum</th><th class="n">${ht?'HT / NT (kWh)':'Stand ('+esc(z.einheit||'')+')'}</th><th class="n">Verbrauch</th><th></th></tr>${rs.map((a,i)=>`<tr><td>${fd(a.datum)}${a.status==='geschaetzt'?'<sup class="st">*</sup>':''}</td><td class="n">${ht?`${num(a.ht??0,0)} / ${num(a.nt??0,0)}`:num(a.wert,3)}</td><td class="n hint">${vb(a,i)}</td><td class="fz">${a.foto?`<button class="fBtn" data-foto="${esc(a.foto)}" data-t="${esc(fd(a.datum))}" title="Foto ansehen">${ICON_CAM}</button>`:`<span class="qu">${dWer(a)}</span>`}</td></tr>`).join('')}</table>`:'<p class="hint leer">Noch keine Ablesung.</p>'}).replace('<section ',`<section data-nr="${esc(z.nr)}" `)}).join('')}</div>`).join('');
+    bindSp(P);P.querySelectorAll('.sp[data-nr]').forEach(s=>bindZaehler(s,st.zaehler.find(z=>z.nr===s.dataset.nr),renderV));
+    return}
+  const j=t,j0=j+'-01-01',j1=j+'-12-31',t0=NK.dn(j0),t1=NK.dn(j1),h=NK.dn(today());
+  const zs=st.zaehler.filter(z=>(!z.ab||z.ab<=j1)&&(!z.bis||z.bis>=j0));
+  const zeile=z=>{const rs=dAbl(z),ht=z.art==='heizstrom';
+    const nah=rs.filter(a=>Math.abs(NK.dn(a.datum)-(t0-1))<=31).sort((a,b)=>Math.abs(NK.dn(a.datum)-(t0-1))-Math.abs(NK.dn(b.datum)-(t0-1)));
+    const s=(z.ab&&z.ab>=j0&&rs.find(a=>a.datum>=z.ab))||nah[0]||rs.find(a=>NK.dn(a.datum)>=t0&&NK.dn(a.datum)<=t1);
+    const e=s&&rs.filter(a=>NK.dn(a.datum)<=t1+TOL&&a.datum>=s.datum).pop();
+    const vb=s&&e&&e!==s?(ht?`${num((e.ht??0)-(s.ht??0),0)} / ${num((e.nt??0)-(s.nt??0),0)} kWh`:`${num(e.wert-s.wert,3)} ${esc(z.einheit||'')}`):'–';
+    const zelle=a=>a?`${dStand(z,a)}<div class="hint">${fd(a.datum)}${dWer(a)?' · '+dWer(a):''}</div>`:'<span class="hint">–</span>';
+    const stt=z.bis&&z.bis<=j1?'<span class="hint">ausgebaut</span>':hatStand(z,j1)?'<span class="pill ok">erfasst</span>':h<t1-TOL?'<span class="pill">offen</span>':h<=t1+TOL?'<span class="pill vs">jetzt ablesen</span>':'<span class="pill no">fehlt</span>';
+    return `<tr><td>${esc(zN(z))}<div class="hint">Nr. ${esc(z.nr)}${z.ab&&z.ab>=j0?' · seit '+fd(z.ab):''}${z.bis&&z.bis<=j1?' · bis '+fd(z.bis):''}</div></td><td class="n">${zelle(s)}</td><td class="n">${zelle(e!==s?e:null)}</td><td class="n"><b>${vb}</b></td><td class="c">${stt}</td></tr>`};
+  const ue=stichtage(null,+j,true).filter(x=>!/Jahres/.test(x.l));
+  P.innerHTML=`<div class="dKopf"><h2 class="dH">Zählerstände ${j} · Ablesung ±${TOL} Tage um den Stichtag</h2></div>
+    <div class="dScroll"><table class="dT zJ"><thead><tr><th>Zähler</th><th class="n">Anfangsstand</th><th class="n">Letzte Ablesung</th><th class="n">Verbrauch</th><th class="c">Stichtag ${fd(j1)}</th></tr></thead><tbody>
+    ${dZGruppen(zs,j).map(g=>`<tr class="grp"><td colspan="5"><b>${esc(g.t)}</b>${g.u?` <span class="hint">${g.u}</span>`:''}</td></tr>${g.zs.map(zeile).join('')}`).join('')}</tbody></table></div>
+    ${ue.length?`<p class="hint">Weitere Stichtage ${j}: ${ue.map(x=>fd(x.d)+' ('+esc(x.l)+')').join(', ')}.</p>`:''}`;
+}
+/* ----- Mieter: Wohnungen nebeneinander ----- */
+function dMie(P){
+  const ws=D.stamm.data.wohnungen;P.style.gridTemplateColumns=`repeat(${ws.length},minmax(0,1fr))`;
+  P.innerHTML=ws.map(w=>`<div class="spalte" data-col="${w.id}"></div>`).join('');
+  try{for(const w of ws){ZIEL=P.querySelector(`[data-col="${w.id}"]`);vWohnung(w.id)}}finally{ZIEL=null}
 }
 /* ---------- Karte ---------- */
 function sp({id,titel,unter='',rechts='',neu=0,zahnrad='',body='',cls='',auf=false,oben=false}){
