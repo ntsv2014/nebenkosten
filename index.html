@@ -693,7 +693,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v104';
+const APPV='nebenkosten-v105';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -1839,6 +1839,11 @@ async function boot(){
     if(cfg.rolle==='mieter') await startMieter(); else await startVermieter();
   }catch(e){
     const m=String(e.message||e);
+    if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)){
+      if(!boot.versuch||boot.versuch<2){boot.versuch=(boot.versuch||0)+1;$('#main').innerHTML='<div class="card"><p>Keine Verbindung zu GitHub – neuer Versuch …</p></div>';return setTimeout(boot,2500*boot.versuch)}
+      boot.versuch=0;$('#main').innerHTML=`<div class="card"><h3>Keine Verbindung zu GitHub</h3><p>Die Daten konnten nicht geladen werden. Der Schlüssel ist in Ordnung und bleibt gespeichert – meist liegt es an der Internetverbindung oder an einer kurzen Störung bei GitHub.</p><button class="btn" id="bRetry">Erneut versuchen</button><p class="hint">Technisch: ${esc(m)}</p></div>`;
+      $('#bRetry').onclick=boot;return}
+    boot.versuch=0;
     if(cfg.rolle==='mieter'&&/: (401|403|404)/.test(m))return renderSetup('Technisch: '+m,true);
     renderSetup((/: 401/.test(m)?'Der Schlüssel wird von GitHub nicht erkannt (ungültig, abgelaufen oder unvollständig eingefügt).':/: 403/.test(m)?'Der Schlüssel ist gültig, darf aber nicht auf die Daten zugreifen (Repos oder „Contents“-Recht fehlen).':'')+' Technisch: '+m);
   }
