@@ -59,6 +59,7 @@ table.dT tr.dOff td{background:var(--hl)}i.dSw{display:inline-block;width:11px;h
 .dGrpH{margin:0;padding:10px 16px;font-size:16px;background:#e3eee6;color:var(--hdr);border-bottom:1.5px solid var(--line)}.dGrpH span{font-weight:400;font-size:13px;color:var(--mute);margin-left:6px}
 @media (prefers-color-scheme:dark){.dGrpH{background:#1f2a22;color:#86efac}}
 .dStack{display:flex;flex-direction:column;gap:14px}.dStack>.sp{margin:0}
+.dW2g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.dW2g>.sp{margin:0}.dW2g>.sp.st{align-self:stretch;display:flex;flex-direction:column}.dW2g>.sp.st>.sp-body{flex:1}
 .dW2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.dW2>div{display:flex;flex-direction:column;gap:14px;min-width:0}.dW2 .sp{margin:0}
 .dTabs .tm{font-weight:400;color:var(--mute)}.dPanel.dKomP{border-radius:16px}h4.kH{margin:14px 0 4px;font-size:14px;color:var(--hdr)}h4.kH:first-child{margin-top:0}table.kT td{padding:7px 4px}table.kT .fBtn{color:var(--hdr)}.dTabs .rb{margin-left:6px}
 .dDiag{max-width:480px}table.dT td.nw{white-space:nowrap}.dCards .sp.dZ2{grid-column:span 2}.dCards .sp-body{overflow-x:auto}.dDiag .diag{width:100%}
@@ -689,7 +690,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v102';
+const APPV='nebenkosten-v103';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -741,11 +742,10 @@ function renderV(){
 /* ===== Desktop: Rubriken links, Reiter oben (Dashboard · Historie · Jahrgänge) ===== */
 const deskAn=()=>breit.matches&&!V.mSicht&&V.tab!=='haus';
 const DI=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const DSEK=[{s:'abr',t:'Abrechnungen',i:DI('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>')},
+const DSEK=[{s:'abr',t:'Abrechnungen',i:DI('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>')},  {s:'woh',t:'Wohneinheiten',i:DI('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')},
   {s:'bel',t:'Belege',i:DI('<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/>')},
   {s:'zst',t:'Zählerstände',i:DI('<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M12 5V3"/>')},
-  {s:'kom',t:'Kommunikation',i:DI('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>')},
-  {s:'woh',t:'Wohneinheiten',i:DI('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}];
+  {s:'kom',t:'Kommunikation',i:DI('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>')},];
 function dJahre(){const st=D.stamm.data,h=today(),jh=+h.slice(0,4),s=new Set(Object.keys(st.vergleich||{}).map(Number));
   for(let j=st.belege_ab_jahr||2025;j<=jh+(+h.slice(5,7)===12?1:0);j++)s.add(j);
   for(const a of alleAbr())s.add(+(a.jahr||a.von.slice(0,4)));
@@ -761,7 +761,7 @@ function vDesk(){
     zst:unzugeordnet().length+D.abl.data.liste.filter(a=>a.status==='vorschlag').length,kom:st.wohnungen.reduce((x,w)=>x+ungelesen(w),0),woh:st.wohnungen.reduce((x,w)=>x+vorschlaegeW(w.id).length,0)};
   const tb=(k,l)=>`<button role="tab" aria-selected="${k===t}" class="${k===t?'on':''}" data-t="${k}">${l}</button>`;
   $('#main').innerHTML=`<div class="dWrap"><nav class="dNav" aria-label="Rubriken">${DSEK.map(x=>`<button class="${s===x.s?'on':''}" data-s="${x.s}">${x.i}<span>${x.t}</span>${bd[x.s]?`<span class="rb">${bd[x.s]}</span>`:''}</button>`).join('')}</nav>
-    <section class="dMain">${s==='kom'?'':s==='woh'?`<div class="dTabs" role="tablist" aria-label="Wohneinheit">${st.wohnungen.map(w=>{const n=vorschlaegeW(w.id).length,m=aktMieter(w.id);return `<button role="tab" aria-selected="${w.id===V.dW}" class="${w.id===V.dW?'on':''}" data-w="${w.id}">${esc(w.name)}${m?` <span class="tm">· ${esc(m.spitzname||vorname(m))}</span>`:''}${n?` <span class="rb">${n}</span>`:''}</button>`}).join('')}</div>`:`<div class="dTabs" role="tablist" aria-label="Ansicht">${tb('dash','Dashboard')}${tb('hist','Historie')}<span class="sp4"></span>${jahre.map(j=>tb(j,j)).join('')}</div>`}
+    <section class="dMain">${s==='kom'?'':s==='woh'?`<div class="dTabs" role="tablist" aria-label="Wohneinheit">${st.wohnungen.map(w=>{const n=vorschlaegeW(w.id).length;return `<button role="tab" aria-selected="${w.id===V.dW}" class="${w.id===V.dW?'on':''}" data-w="${w.id}">${esc(w.name)}${w.flaeche?` <span class="tm">· ${num(w.flaeche,0)} m²</span>`:''}${n?` <span class="rb">${n}</span>`:''}</button>`}).join('')}</div>`:`<div class="dTabs" role="tablist" aria-label="Ansicht">${tb('dash','Dashboard')}${tb('hist','Historie')}<span class="sp4"></span>${jahre.map(j=>tb(j,j)).join('')}</div>`}
     <div class="dPanel${s==='kom'?' dKomP':''}"></div></section></div>`;
   $$('#main .dNav button').forEach(b=>b.onclick=()=>{V.dS=b.dataset.s;renderV();scrollTo(0,0)});
   $$('#main .dTabs button').forEach(b=>b.onclick=()=>{if(b.dataset.w)V.dW=b.dataset.w;else V.dT=b.dataset.t;renderV();scrollTo(0,0)});
@@ -995,8 +995,9 @@ function dWoh(P){
   if(akt&&!V.zu.has('mk'+akt.id))V.offen.add('mk'+akt.id);
   try{ZIEL=tmp;vWohnung(wid)}finally{ZIEL=null}
   const karten=[...tmp.children],name=karten.find(c=>c.dataset.sp==='mv'+wid),rest=karten.filter(c=>c!==name);
-  const grid=document.createElement('div');grid.className='dW2';const l=document.createElement('div'),r=document.createElement('div');grid.append(l,r);
-  const rechts=id=>/^(mk|ab|zk)/.test(id||'');rest.forEach(c=>(rechts(c.dataset.sp)?r:l).appendChild(c));
+  const grid=document.createElement('div');grid.className='dW2g';
+  const rang=id=>/^aez/.test(id)?0:/^mk/.test(id)?1:/^ab/.test(id)?2:/^zk/.test(id)?3:4;
+  rest.sort((a,b)=>rang(a.dataset.sp)-rang(b.dataset.sp)).forEach(c=>{if(rang(c.dataset.sp)<2)c.classList.add('st');grid.appendChild(c)});
   P.innerHTML='';if(name)P.appendChild(name);P.appendChild(grid);
 }
 /* ---------- Karte ---------- */
