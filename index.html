@@ -64,7 +64,10 @@ table.dT tr.dOff td{background:var(--hl)}i.dSw{display:inline-block;width:11px;h
 .dTabs .tm{font-weight:400;color:var(--mute)}.dPanel.dKomP{border-radius:16px}h4.kH{margin:14px 0 4px;font-size:14px;color:var(--hdr)}h4.kH:first-child{margin-top:0}table.kT td{padding:7px 4px}table.kT .fBtn{color:var(--hdr)}.dTabs .rb{margin-left:6px}
 .dDiag{max-width:480px}table.dT td.nw{white-space:nowrap}.dCards .sp.dZ2{grid-column:span 2}.dCards .sp-body{overflow-x:auto}.dDiag .diag{width:100%}
 .dCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}.dCards>.sp,.dCards .sp{margin:0}
-button.lnk{border:0;background:none;padding:0;font:inherit;color:var(--hdr);cursor:pointer;text-decoration:underline}
+button.lnk{border:0;background:none;padding:0;font:inherit;color:var(--hdr);cursor:pointer;text-decoration:underline}@media (prefers-color-scheme:dark){button.lnk{color:#86efac}}
+.dPanel .tiles.k4{gap:10px}.dPanel .k4 .tile{font-size:14.5px;padding:12px 6px 10px;min-height:104px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dPanel .k4 .tile .e{font-size:30px;margin-bottom:4px}.dPanel .k4 .tile .bt{font-size:14px}.dPanel .k4 .tile .sx{font-size:12px;margin-top:2px}
+.dCards.belC{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
 details.dHin summary{cursor:pointer}
 nav#tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav#tabs button{flex:1;border:0;background:none;padding:9px 2px 8px;font-size:12px;color:var(--mute)}
@@ -690,7 +693,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v103';
+const APPV='nebenkosten-v104';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -876,7 +879,7 @@ function dBel(P,t){
     const js=[...new Set([aj,jh,...(+h.slice(5,7)===12?[jh+1]:[])])].map(String);
     js.forEach(j=>{if(!V.zu.has('bel'+j))V.offen.add('bel'+j)});
     P.innerHTML=(bv.length?sp({id:'neueBelege',titel:'Neue Belege',unter:'automatisch ausgelesen – bitte prüfen',neu:bv.length,auf:true,body:bv.map(belegVorschlagHTML).join('')}):'')+
-      `<div class="dCards">${js.map(j=>belegJahrKarte(j)).join('')}</div>`;
+      `<div class="dCards belC">${js.map(j=>belegJahrKarte(j)).join('')}</div>`;
     bindSp(P);bindBelegVorschlaege();bindBelegKacheln(P);return}
   if(t==='hist'){
     const js=[];for(let j=ab;j<=jh;j++)js.push(String(j));
