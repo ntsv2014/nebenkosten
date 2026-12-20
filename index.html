@@ -693,7 +693,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v105';
+const APPV='nebenkosten-v106';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -860,7 +860,7 @@ function abrTabelle(j){
   const sum=r2(ka.reduce((a,k)=>a+k.betrag,0)),ohne=n=>n.leer?`<span class="hint">${n.ohneAbrechnung?'ohne Abrechnung':'Leerstand'}</span>`:null;
   rows+=`<tr class="sum"><td>Kosten</td><td class="n">${eur(sum)}</td>${zel(n=>eur(n.summe))}</tr>
     <tr><td>Vorauszahlungen</td><td class="n">− ${eur(vzS)}</td>${zel(n=>ohne(n)||'− '+eur(n.vorauszahlung))}</tr>
-    <tr class="erg"><td>Ergebnis</td><td class="n"><span class="dE" style="color:${erS>0?'var(--err)':'var(--ok)'}">${erS>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(erS))}</span></td>${zel(n=>ohne(n)||`<span class="dE" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}</span>`)}</tr>`;
+    <tr class="erg"><td>Ergebnis</td><td class="n"><span class="dE" style="color:${erS>0?'var(--err)':'var(--ok)'}">${erS>0?'Rückstand':'Überzahlt'} ${eur(Math.abs(erS))}</span></td>${zel(n=>ohne(n)||`<span class="dE" style="color:${n.saldo>0?'var(--err)':'var(--ok)'}">${n.saldo>0?'Nachzahlung':'Guthaben'} ${eur(Math.abs(n.saldo))}</span>`)}</tr>`;
   const kopf1=ws.map(w=>{const wo=st.wohnungen.find(x=>x.id===w)||{name:w};return `<th colspan="${ns.filter(n=>n.wohnung===w).length}" class="wh gl">${esc(wo.name)}${wo.flaeche?' · '+num(wo.flaeche,0)+' m²':''}</th>`}).join('');
   const kurzD=d=>fd(d).slice(0,6);
   const kopf2=ns.map((n,i)=>`<th class="n${gl(i)}"><div class="nm">${esc(dNamen(n))}</div><div class="hint">${kurzD(n.von)}–${kurzD(n.bis)}</div></th>`).join('');
