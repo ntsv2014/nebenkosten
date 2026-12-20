@@ -678,7 +678,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v98';
+const APPV='nebenkosten-v99';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -836,7 +836,7 @@ function abrTabelle(j){
   const pe=(n,id)=>n.posten.filter(p=>eltern(p.kostenart)===id).reduce((a,p)=>a+p.betrag,0);
   const pb=(n,id)=>n.posten.filter(p=>p.kostenart===id).reduce((a,p)=>a+p.betrag,0);
   const zel=(f,x='')=>ns.map((n,i)=>`<td class="n${gl(i)}${x}">${f(n)}</td>`).join('');
-  let rows='';ka.forEach((k,gi)=>{const z=gi%2?' z1':'';
+  let rows='';ka.forEach((k,gi)=>{const z=gi%2?'':' z1';
     const subs=[];for(const n of ns)for(const p of n.posten)if(eltern(p.kostenart)===k.id&&p.kostenart!==k.id&&!subs.some(s=>s.id===p.kostenart))subs.push({id:p.kostenart,name:p.name});
     rows+=`<tr class="${z}"><td>${esc(kName(k.id,k.name))}</td><td class="n">${eur(k.betrag)}</td>${zel(n=>eur(pe(n,k.id)))}</tr>`;
     for(const s of subs)rows+=`<tr class="sub${z}"><td>${esc(kName(s.id,s.name))}</td><td class="n">${eur(ns.reduce((a,n)=>a+pb(n,s.id),0))}</td>${zel(n=>eur(pb(n,s.id)))}</tr>`});
