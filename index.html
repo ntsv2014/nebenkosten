@@ -61,6 +61,7 @@ table.dT tr.dOff td{background:var(--hl)}i.dSw{display:inline-block;width:11px;h
 .dStack{display:flex;flex-direction:column;gap:14px}.dStack>.sp{margin:0}
 .dW2g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.dW2g>.sp{margin:0}.dW2g>.sp.st{align-self:stretch;display:flex;flex-direction:column}.dW2g>.sp.st>.sp-body{flex:1}
 .dW2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.dW2>div{display:flex;flex-direction:column;gap:14px;min-width:0}.dW2 .sp{margin:0}
+.uzWahl{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}.uzO{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-weight:400}.uzO:has(input:checked){border-color:var(--hdr);background:var(--hl)}.uzO input{margin-top:3px;width:auto}
 .dTabs .tm{font-weight:400;color:var(--mute)}.dPanel.dKomP{border-radius:16px}h4.kH{margin:14px 0 4px;font-size:14px;color:var(--hdr)}h4.kH:first-child{margin-top:0}table.kT td{padding:7px 4px}table.kT .fBtn{color:var(--hdr)}.dTabs .rb{margin-left:6px}
 .dDiag{max-width:480px}table.dT td.nw{white-space:nowrap}.dCards .sp.dZ2{grid-column:span 2}.dCards .sp-body{overflow-x:auto}.dDiag .diag{width:100%}
 .dCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}.dCards>.sp,.dCards .sp{margin:0}
@@ -693,7 +694,7 @@ async function startVermieter(){
   renderV(); ladeNachrichten();
 }
 /* App-Version: muss zur Cache-Version in sw.js passen; ist sw.js neuer, wird die App neu geladen */
-const APPV='nebenkosten-v106';
+const APPV='nebenkosten-v107';
 async function neueVersion(){try{const t=await (await fetch('sw.js?'+Date.now(),{cache:'no-store'})).text();const v=(t.match(/nebenkosten-v\d+/)||[])[0];
   if(!v||v===APPV)return false;
   try{if(sessionStorage.getItem('nk.rl')===v)return false;sessionStorage.setItem('nk.rl',v)}catch{}const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});
@@ -1026,16 +1027,38 @@ function unbekanntDialog(id){
   const zs=D.stamm.data.zaehler.filter(aktivZ),ein=z=>esc(z.einheit||'');
   const m=modal('Unbekannter Zähler',`<div class="uzF" data-foto="${esc(a.foto)}"></div>
     <p>${esc(a.von||'')} hat am ${fd(a.datum)} einen Zähler fotografiert, der nicht gespeichert ist${a.gelesen?`: Nr. <b>${esc(a.gelesen)}</b>`:''}${a.wert!=null?`, Stand <b>${String(a.wert).replace('.',',')}</b>`:''}.</p>
-    <label>Welcher Zähler wurde ersetzt?</label><select class="uzZ"><option value="">bitte wählen …</option>${zs.map(z=>`<option value="${z.nr}">${esc(zN(z))} (Nr. ${esc(z.nr)})</option>`).join('')}</select>
-    <div class="knoepfe"><button class="btn uzT">Weiter zum Zählertausch</button></div>
-    <details class="uzMehr"><summary class="hint">Kein Tausch?</summary>
-      <div class="knoepfe"><button class="btn sm sec uzOk">Nummer nur falsch gelesen – Stand dem gewählten Zähler zuordnen</button><button class="btn sm sec uzX">Foto verwerfen</button></div></details>`);
+    ${a.claude?`<p class="hint">Erkannt: ${esc(a.claude)}</p>`:''}
+    <label>Zu welchem Zähler gehört das Foto?</label><select class="uzZ"><option value="">bitte wählen …</option>${zs.map(z=>`<option value="${z.nr}"${zs.filter(y=>y.wohnung&&y.wohnung===(D.stamm.data.wohnungen.find(w=>w.postfach===a.postfach)||{}).id&&y.art==='waerme').length===1&&z.art==='waerme'&&z.wohnung===(D.stamm.data.wohnungen.find(w=>w.postfach===a.postfach)||{}).id&&/m³|Volumen/.test(a.claude||'')?' selected':''}>${esc(zN(z))} (Nr. ${esc(z.nr)})</option>`).join('')}</select>
+    <label>Was zeigt das Foto?</label>
+    <div class="uzWahl">
+      <label class="uzO"><input type="radio" name="uzA" value="zusatz"${/m³|Volumen/.test(a.claude||'')?' checked':''}> <span><b>Eine andere Anzeige dieses Zählers</b> (z. B. Volumen in m³, Datum, Durchfluss) – wird aufbewahrt, aber nicht abgerechnet</span></label>
+      <label class="uzO"><input type="radio" name="uzA" value="stand"> <span><b>Den Zählerstand</b> – die Nummer wurde nur falsch gelesen</span></label>
+      <label class="uzO"><input type="radio" name="uzA" value="tausch"> <span><b>Einen neuen Zähler</b> – der gewählte wurde ausgebaut (Zählertausch)</span></label>
+      <label class="uzO"><input type="radio" name="uzA" value="weg"> <span><b>Nichts Brauchbares</b> – Foto verwerfen und neu fotografieren lassen</span></label>
+    </div>
+    <div class="uzZw" hidden><div class="row"><div><label>Angezeigter Wert (optional)</label><input class="uzW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):a.anzeige_wert!=null?String(a.anzeige_wert).replace('.',','):((a.claude||'').match(/(\d[\d.,]*\d)\s*\)?[^.]*m³|m³[^0-9]{0,12}(\d[\d.,]*\d)/)||[]).slice(1).find(Boolean)||''}"></div><div><label>Einheit / Anzeige</label><input class="uzE" value="${/m³|Volumen/.test(a.claude||'')?'m³ Volumen':''}" placeholder="z. B. m³ Volumen"></div></div></div>
+    <div class="knoepfe"><button class="btn uzGo2">Übernehmen</button></div>`);
   ladeUzFotos();const sh=m.querySelector('.sheet'),wahl=()=>D.stamm.data.zaehler.find(z=>z.nr===sh.querySelector('.uzZ').value);
-  sh.querySelector('.uzT').onclick=()=>{const z=wahl();if(!z)return alert('Bitte den ausgebauten Zähler wählen.');m.zu();tauschDialog(z,{nr:a.gelesen||'',wert:a.wert,datum:a.datum,id})};
-  sh.querySelector('.uzOk').onclick=async()=>{const z=wahl();if(!z)return alert('Bitte oben den Zähler wählen.');if(a.wert==null)return alert('Kein Stand erkannt – bitte über die Zählerkarte eintragen.');
-    try{await saveD('abl',d=>{const x=d.liste.find(x=>x.id===id);x.zaehler=z.nr;x.status='bestaetigt';x.bestaetigt=new Date().toISOString()},'Foto zugeordnet');await quittiere(id,true);m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
-  sh.querySelector('.uzX').onclick=async()=>{if(!confirm('Foto verwerfen? Die Mieterin/der Mieter wird gebeten, neu zu fotografieren.'))return;
-    try{await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Foto verworfen');await quittiere(id,false);m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
+  const art=()=>(sh.querySelector('input[name=uzA]:checked')||{}).value,zw=()=>{sh.querySelector('.uzZw').hidden=art()!=='zusatz'};
+  sh.querySelectorAll('input[name=uzA]').forEach(x=>x.onchange=zw);zw();
+  sh.querySelector('.uzGo2').onclick=async()=>{const z=wahl(),t=art();
+    if(!t)return alert('Bitte auswählen, was das Foto zeigt.');
+    if(t!=='weg'&&!z)return alert('Bitte den Zähler wählen.');
+    try{
+      if(t==='tausch'){m.zu();return tauschDialog(z,{nr:a.gelesen||'',wert:a.wert,datum:a.datum,id})}
+      if(t==='stand'){if(a.wert==null)return alert('Kein Stand erkannt – bitte über die Zählerkarte eintragen.');
+        await saveD('abl',d=>{const x=d.liste.find(x=>x.id===id);x.zaehler=z.nr;x.status='bestaetigt';x.bestaetigt=new Date().toISOString()},'Foto zugeordnet');await quittiere(id,true)}
+      if(t==='zusatz'){const w=pnum(sh.querySelector('.uzW').value),e=sh.querySelector('.uzE').value.trim();
+        const haupt=D.abl.data.liste.filter(x=>x.zaehler===z.nr&&x.datum===a.datum&&x.id!==id&&x.status!=='verworfen').pop();
+        await saveD('abl',d=>{const x=d.liste.find(x=>x.id===id);x.zaehler=z.nr;x.status='verworfen';x.zusatzanzeige=true;
+          x.grund=`Zusatzanzeige des Zählers${e?' – '+e:''}, nicht abrechnungsrelevant – zugeordnet durch Vermieter ${fd(today())}`;
+          if(w!=null){x.anzeige_wert=w;x.anzeige_einheit=e}
+          const h=haupt&&d.liste.find(y=>y.id===haupt.id);if(h&&w!=null)(h.zusatz=h.zusatz||[]).push({wert:w,einheit:e,foto:a.foto})},'Zusatzanzeige zugeordnet');
+        const ein=z.einheit||'',stand=haupt&&haupt.wert!=null?` Der Zählerstand ist mit ${num(haupt.wert,3)} ${ein} erfasst.`:' Bitte für die Abrechnung noch die Anzeige mit dem Zählerstand fotografieren.';
+        await quittiere(id,true,{text:`Danke – das ist eine weitere Anzeige des Zählers${w!=null?' ('+num(w,3)+(e?' '+e:'')+')':e?' ('+e+')':''}, sie wird für die Abrechnung nicht gebraucht.${stand}`})}
+      if(t==='weg'){if(!confirm('Foto verwerfen? Die Mieterin/der Mieter wird gebeten, neu zu fotografieren.'))return;
+        await saveD('abl',d=>{d.liste.find(x=>x.id===id).status='verworfen'},'Foto verworfen');await quittiere(id,false)}
+      m.zu();renderV()}catch(e){setStatus('⚠︎ '+e.message)}};
 }
 async function ladeUzFotos(){for(const b of $$('.uzF')){if(b.dataset.geladen)continue;b.dataset.geladen=1;
   try{const bl=await getRaw(DATEN,b.dataset.foto);b.innerHTML=`<img src="${URL.createObjectURL(new Blob([bl],{type:'image/jpeg'}))}" alt="Zählerfoto" style="width:100%;border-radius:10px">`}catch(e){b.textContent='Foto nicht ladbar: '+e.message}}}
@@ -1250,7 +1273,7 @@ function zaehlerBody(z){
       ${a.foto?`<img class="foto" data-foto="${esc(a.foto)}">`:''}${a.foto2?`<img class="foto" data-foto="${esc(a.foto2)}">`:''}
       <div class="row"><div><label>Datum</label><input type="date" class="eD" value="${esc(a.datum)}"></div>
       ${ht?`<div><label>HT (kWh)</label><input class="eHT" inputmode="decimal" value="${a.ht??''}"></div><div><label>NT (kWh)</label><input class="eNT" inputmode="decimal" value="${a.nt??''}"></div>`
-          :`<div><label>Stand (${esc(z.einheit||'')})</label><input class="eW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):''}"></div>`}</div>
+          :`<div><label>Stand (${esc(z.einheit||'')})</label><input class="eW" inputmode="decimal" value="${a.wert!=null?String(a.wert).replace('.',','):a.anzeige_wert!=null?String(a.anzeige_wert).replace('.',','):((a.claude||'').match(/(\d[\d.,]*\d)\s*\)?[^.]*m³|m³[^0-9]{0,12}(\d[\d.,]*\d)/)||[]).slice(1).find(Boolean)||''}"></div>`}</div>
       ${a.claude?`<p class="hint">Erkannt: ${esc(a.claude)}</p>`:''}
       ${p.ok?'<p class="hint ok">✓ passt zum bisherigen Verbrauch</p>':p.hin.map(h=>`<p class="warn">⚠︎ ${esc(h)}</p>`).join('')}
       <div class="knoepfe"><button class="btn sm eOk">Übernehmen</button><button class="btn sm sec eNo">Verwerfen</button></div></div>`}).join('')}
@@ -1353,11 +1376,12 @@ const WIEDERHOLEN={
   heizstrom:'Danke für das Foto! Leider war der Stand nicht sicher zu lesen. Die Anzeige wechselt von selbst – bitte warten, bis „1.8.1“ bzw. „1.8.2“ mit einer Zahl in kWh erscheint, und diese Anzeige fotografieren (ohne Blitz, nicht anleuchten).',
   sonst:'Danke für das Foto! Leider war der Stand nicht sicher zu lesen. Bitte noch einmal so fotografieren, dass Zählernummer und alle Ziffern scharf zu sehen sind – gern etwas näher heran und ohne Blitz.'};
 /* Rückmeldung ins Postfach: kräftiger Haken (übernommen) bzw. roter Blitz (verworfen) in der Mieter-App */
-async function quittiere(id,ok){
+async function quittiere(id,ok,eigen=null){
   const a=D.abl.data.liste.find(x=>x.id===id);if(!a||!a.postfach)return;
   const z=D.stamm.data.zaehler.find(z=>z.nr===a.zaehler)||{};
   const stand=a.ht!=null||a.nt!=null?`HT ${num(a.ht??0,0)} / NT ${num(a.nt??0,0)} kWh`:`${num(a.wert,3)} ${z.einheit||''}`;
   const q=ok?{status:'akzeptiert',text:`${ohneEG(z.name||a.zaehler)}: ${stand}`}:{status:'verworfen',text:WIEDERHOLEN[z.art]||WIEDERHOLEN.sonst};
+  if(eigen)Object.assign(q,eigen);
   q.zeit=new Date().toISOString();
   for(const b of [a.id,a.foto2&&a.foto2.split('/').pop().replace(/\.jpg$/,'')].filter(Boolean)){
     try{await ueberschreibe(a.postfach,`quittungen/${b}.json`,enc(JSON.stringify({...q,zaehler:a.zaehler})),'Quittung '+b)}catch(e){setStatus('⚠︎ Rückmeldung an Mieter: '+e.message)}}
